@@ -20,9 +20,9 @@ into the existing manager entry and follow the [screenshot acceptance steps](TES
 | `proxmox-copy-paste.user.js` | 56427 | `a7c9c06e4739ffd8017df6ea30d78dc4e7ba66a59d9b4376bd4651229d91ab23` |
 
 On 2026-11-30 the operator accepted the candidate and approved publishing
-0.8.0-dev.2 as a GitHub prerelease. GitHub main matched the local starting
+`v0.8.0-dev.2` as a GitHub prerelease. GitHub `main` matched the local starting
 commit, the repository was active, and no pull requests were open at review.
-Every other remote branch tip was already in main. Acceptance details are
+Every other remote branch tip was already in `main`. Acceptance details are
 recorded in [Testing](TESTING.md#current-local-candidate--080-dev2).
 
 ## 2026-11-23 — OL-13 Tools grouping (local pilot branch)
