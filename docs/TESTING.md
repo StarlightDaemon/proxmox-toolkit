@@ -14,8 +14,9 @@ split button, decoded the clipboard item to verify pixel colors and dimensions,
 and matched those PNG bytes to the browser download. The fixture intercepted
 the clipboard write. See [screenshot acceptance](#vm-console-screenshot-acceptance)
 for the system clipboard and installed noVNC checks in Firefox and Violentmonkey.
-The maintainer gave positive overall feedback on 2026-11-30 and approved
-prerelease publication. Detailed per-scenario observations remain open.
+The maintainer approved prerelease publication on 2026-11-30. After publication,
+the maintainer reported that the screenshot feature worked and that its toolbar
+spacing and layout matched the surrounding controls. This closes OL-17.
 
 ## VM console screenshot acceptance
 

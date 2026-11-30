@@ -25,6 +25,11 @@ commit, the repository was active, and no pull requests were open at review.
 Every other remote branch tip was already in `main`. Acceptance details are
 recorded in [Testing](TESTING.md#current-local-candidate--080-dev2).
 
+PR #4 merged as `5d374f5` and both userscripts were published in the
+[v0.8.0-dev.2 prerelease](https://github.com/StarlightDaemon/proxmox-toolkit/releases/tag/v0.8.0-dev.2).
+On 2026-11-30 the maintainer verified the published candidate's screenshot
+behavior, spacing and layout. OL-17 is closed and development is on hold.
+
 ## 2026-11-23 — OL-13 Tools grouping (local pilot branch)
 
 Verified repository root `E:/Proxmox Toolkit/development/pt-claude-pilot`

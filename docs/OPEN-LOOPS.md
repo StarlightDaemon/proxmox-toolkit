@@ -25,7 +25,6 @@ IDs are retained for continuity. These are evidence gaps or conditional ideas, n
 
 | ID | State | Follow-up and completion criterion |
 | --- | --- | --- |
-| OL-17 | The maintainer accepted the 0.8.0-dev.2 screenshot candidate and approved GitHub prerelease publication on 2026-11-30. | Record exact browser, manager and PVE versions with any follow-up observations. See [screenshot acceptance](TESTING.md#vm-console-screenshot-acceptance). |
 | OL-16 | Local checks pass (441 Node tests, synthetic browser fixture); merged to `main` via [PR #1](https://github.com/StarlightDaemon/proxmox-toolkit/pull/1) on 2026-11-24; live evidence pending | Collect operator live observations for the installed PVE APIs, report contents, baselines and exports using the [0.8 live checklist](CATALOG-ACCEPTANCE.md#080-dev1-live-checklist--pending) and [acceptance criteria](EXPANSION-0.8.md#acceptance-criteria). Do not treat stable 0.7.0 acceptance as a pass for the new reports. Tags, release and publication require operator approval. |
 | OL-12 | Stable 0.7.0 approved; detailed live qualification open | Record remaining Toolkit and Copy & Paste observations using the [catalog campaign](CATALOG-ACCEPTANCE.md), especially report permissions/results, actual clipboard/file contents, serial/proxy, migration and lifecycle cases. Maintainer practical acceptance authorizes release; it does not mark the full checklist passed. |
 | OL-02 / OL-03 | Practical passes complete; detailed evidence optional | At the next relevant Firefox/Chrome test, record exact versions and per-scenario clipboard comparisons. Close full qualification only with the detailed observations in Testing; do not repeat the accepted campaign just to fill a table. |
@@ -66,6 +65,11 @@ cannot supply installed package versions, live clipboard/browser acceptance,
 production profiling or reproduction of an absent environmental error.
 
 ## Completed
+
+- **OL-17:** The maintainer accepted the VM console screenshot feature after
+  testing published [v0.8.0-dev.2](https://github.com/StarlightDaemon/proxmox-toolkit/releases/tag/v0.8.0-dev.2)
+  on 2026-11-30. Screenshot behavior, toolbar spacing and layout passed.
+  See [Testing](TESTING.md#current-local-candidate--080-dev2).
 
 - **OL-11:** Paste & Execute implementation, local review, maintainer practical
   acceptance, main promotion, and stable 0.5.0 publication authorized. The
