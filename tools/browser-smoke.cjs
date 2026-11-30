@@ -26,7 +26,7 @@ child.on('error', error => { browserError += error.message; });
 const pause = ms => new Promise(r => setTimeout(r, ms));
 const connections = new Set();
 let acceptedSockets = 0;
-const servedFiles = new Set(['fixture.html', 'console.html', ...require('./fetch-ui-fixture.cjs').assets.map(a => a.file)]);
+const servedFiles = new Set(['fixture.html', 'console.html', 'vm-display.html', ...require('./fetch-ui-fixture.cjs').assets.map(a => a.file)]);
 const socketServer = http.createServer((request, response) => {
     const file = new URL(request.url, 'http://localhost').pathname.slice(1);
     if (!servedFiles.has(file)) { response.writeHead(404); response.end(); return; }
@@ -45,6 +45,10 @@ async function main() {
         window.term = { buffer: 'retained output', marker: Math.random() };
         window.socket = new WebSocket('ws://127.0.0.1:${socketServer.address().port}');
         </script>`);
+    fs.writeFileSync(path.join(cache, 'vm-display.html'), `<!doctype html><html class="noVNC_connected"><body>
+        <div id="noVNC_container"><div><canvas width="160" height="90" style="width:80px;height:45px"></canvas></div></div>
+        <script>const ctx = document.querySelector('canvas').getContext('2d'); ctx.fillStyle = '#e01030';
+            ctx.fillRect(0, 0, 160, 90); ctx.fillStyle = '#2040c0'; ctx.fillRect(80, 0, 80, 90);</script>`);
     const portFile = path.join(profile, 'DevToolsActivePort');
     for (let n=0; n<100 && !fs.existsSync(portFile); n++) await pause(100);
     assert.ok(fs.existsSync(portFile), `Headless browser started: ${browserError.slice(-2000)}`);
@@ -61,17 +65,24 @@ async function main() {
     await call('Runtime.enable');
     await call('Page.navigate', { url: fixtureURL });
     const script = fs.readFileSync(path.join(root,'proxmox-toolkit.user.js'),'utf8');
-    const setupFor = script => `(() => {
+    const setupFor = (script, graphical = false) => `(() => {
         const location = new URL('https://fixture.example:8006/'); location.reload = () => window.reloadRequested = true;
+        const graphical = ${graphical};
+        if (graphical) Object.defineProperty(location, 'origin', { value: window.location.origin });
+        const navigator = graphical ? { clipboard: { write([item]) {
+            return item.getType('image/png').then(blob => { window.vmClipboardImage = blob; });
+        } } } : window.navigator;
         const unsafeWindow = { PVE: {}, Ext: window.Ext };
         Ext.define('Fixture.Workspace', {extend:'Ext.container.Viewport',alias:'widget.pveStdWorkspace'});
         Ext.define('Fixture.Help', {extend:'Ext.button.Button',alias:'widget.proxmoxHelpButton'});
         Ext.define('Fixture.Tree', {extend:'Ext.tree.Panel',alias:'widget.pveResourceTree'});
+        Ext.define('Fixture.ConsoleButton', {extend:'Ext.button.Button',alias:'widget.pveConsoleButton'});
         Ext.define('Fixture.Config', {extend:'Ext.panel.Panel',alias:'widget.pvePanelConfig',
             initComponent: function() {
                 this.helpButton = Ext.create('Fixture.Help',{text:'Help'});
                 this.dockedItems = [{xtype:'toolbar',dock:'top',itemId:'toolbar',overflowHandler:'scroller',
-                    items:[{xtype:'tbtext',text:'Node pve'},'->',{xtype:'button',text:'Shell'},
+                    items:[{xtype:'tbtext',text:'Node pve'},'->',graphical ?
+                        {xtype:'pveConsoleButton',text:'Console',consoleType:'kvm',nodename:'pve',vmid:104} : {xtype:'button',text:'Shell'},
                         {xtype:'button',text:'Bulk Actions'},this.helpButton]}];
                 this.callParent();
             }
@@ -83,10 +94,12 @@ async function main() {
             {xtype:'pveResourceTree',region:'west',width:190,split:true,rootVisible:false,
                 root:{expanded:true,children:[{text:'Datacenter',leaf:true},{text:'daemon1',leaf:true},{text:'daemon2',leaf:true}]}},
             {xtype:'container',region:'center',itemId:'content',layout:'card',items:[
-                {xtype:'pvePanelConfig',html:'<iframe title="Console fixture" src="console.html" style="width:100%;height:100%;border:0"></iframe>'}]},
+                {xtype:'pvePanelConfig',html:'<iframe title="Console fixture" src="' + (graphical ?
+                    'vm-display.html?console=kvm&amp;novnc=1&amp;node=pve&amp;vmid=104' : 'console.html') +
+                    '" style="width:100%;height:100%;border:0"></iframe>'}]},
             {xtype:'panel',region:'south',height:100,split:true,title:'Tasks / Cluster log',html:'Native task log stays visible.'}
         ]});
-        const GM_getValue = () => null;
+        const GM_getValue = () => graphical ? { schema: 1, features: { SCREENSHOT: true } } : null;
         const GM_setValue = async (key, value) => { window.savedSettings = { key, value }; };
         const GM_registerMenuCommand = (name, handler) => { window.menuSettings = handler; };
         let calls = 0; window.fixtureRequests = () => calls;
@@ -148,7 +161,7 @@ async function main() {
     await checks(fillsContent,true,'fills precisely the main content region');
     await checks('(()=>{const el=Ext.ComponentQuery.query("[pveToolkitWorkspace]")[0].el.dom,r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));})()',true,'workspace intercepts clicks over the console');
     await checks('["north","west","south"].every(region=>{const el=workspace.down("[region="+region+"]").el.dom;return !el.inert && el.getBoundingClientRect().width>0;})',true,'surrounding PVE regions remain usable');
-    await checks(query('checkbox')+'.length',27);
+    await checks(query('checkbox')+'.length',28);
     await checks(query('checkbox')+'.filter(c=>c.getValue()).length',3);
     assert.deepEqual(await evaluate('Ext.ComponentQuery.query("tabpanel")[0].items.items.map(c=>c.title)'),
         ['Console','Inventory','Recovery','Troubleshooting','Maintenance','Integration']);
@@ -158,7 +171,7 @@ async function main() {
             await checks('Ext.ComponentQuery.query("tabpanel")[0].getActiveTab().title',group,'native tab click selects category');
             await checks('(()=>{const t=Ext.ComponentQuery.query("tabpanel")[0],r=t.el.dom.getBoundingClientRect();return t.items.items.every(c=>{const b=c.tab.el.dom.getBoundingClientRect();return b.width>0&&b.left>=r.left&&b.right<=r.right&&b.top>=r.top;});})()',true,'all category tabs fit without horizontal scrolling');
             const seen = new Set();
-            for (let p = 0; p < 27; p++) {
+            for (let p = 0; p < 28; p++) {
                 const ids = await evaluate('Ext.ComponentQuery.query("[pveToolkitFeature]").filter(c=>c.isVisible(true)).map(c=>c.pveToolkitFeature)');
                 ids.forEach(id => seen.add(id));
                 await checks('(()=>{const f=Ext.ComponentQuery.query("tabpanel")[0].getActiveTab(),r=f.body.dom.getBoundingClientRect();return f.items.items.filter(c=>c.pveToolkitFeature&&c.isVisible(true)).every(c=>{const b=c.el.dom.getBoundingClientRect();return b.top>=r.top&&b.bottom<=r.bottom+1&&b.right<=r.right+1;});})()',true,'settings cards fit without scrolling');
@@ -168,7 +181,7 @@ async function main() {
                 await evaluate('Ext.ComponentQuery.query("tabpanel")[0].getActiveTab().down("button[text=Next]").handler()');
             }
             assert.deepEqual([...seen].sort(),require('./features.cjs').features.filter(f=>f.group===group).map(f=>f.id).sort(),'every option is reachable through pagination');
-            for (let p = 0; p < 27; p++) {
+            for (let p = 0; p < 28; p++) {
                 if (await evaluate('Ext.ComponentQuery.query("tabpanel")[0].getActiveTab().down("button[text=Previous]").disabled')) break;
                 await evaluate('Ext.ComponentQuery.query("tabpanel")[0].getActiveTab().down("button[text=Previous]").handler()');
             }
@@ -384,8 +397,53 @@ async function main() {
     await checks(query('checkbox')+'.every(c=>c.getValue())',true);
     await checks('typeof fixtureAPI.openCatalogReport','undefined');
     await checks('fixtureRequests()',0);
+    await call('Page.navigate', { url: fixtureURL });
+    for (let n = 0; n < 100; n++) {
+        try { if (await evaluate('window.Ext?.isReady && !window.fixtureAPI')) break; } catch {}
+        await pause(50);
+    }
+    await evaluate(setupFor(script, true));
+    await evaluate('window.vmScreenshot = () => Ext.ComponentQuery.query("splitbutton").find(b => b.text === "Screenshot"); void 0');
+    for (let n = 0; n < 100; n++) {
+        if (await evaluate('!!vmScreenshot() && !vmScreenshot().disabled')) break;
+        await pause(50);
+    }
+    await checks('vmScreenshot().ownerCt.items.items.map(b => b.text).includes("Screenshot")', true);
+    const press = async expression => {
+        const [x, y] = await evaluate(expression);
+        await call('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', clickCount: 1, x, y });
+        await call('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, x, y });
+    };
+    await press('(() => { const r = vmScreenshot().el.dom.getBoundingClientRect(); return [r.left + 12, r.top + r.height / 2]; })()');
+    for (let n = 0; n < 100; n++) {
+        if (await evaluate('!!window.vmClipboardImage')) break;
+        await pause(25);
+    }
+    const image = await evaluate(`(async () => {
+        const bmp = await createImageBitmap(vmClipboardImage);
+        const canvas = document.createElement('canvas');
+        canvas.width = bmp.width; canvas.height = bmp.height;
+        const ctx = canvas.getContext('2d'); ctx.drawImage(bmp, 0, 0);
+        return { width: bmp.width, height: bmp.height, left: [...ctx.getImageData(40, 45, 1, 1).data],
+            right: [...ctx.getImageData(120, 45, 1, 1).data], bytes: [...new Uint8Array(await vmClipboardImage.arrayBuffer())] };
+    })()`);
+    assert.deepEqual([image.width, image.height, image.left, image.right], [160, 90, [224, 16, 48, 255], [32, 64, 192, 255]]);
+    const screenshotDownloads = path.join(cache, 'downloads-' + process.pid);
+    fs.mkdirSync(screenshotDownloads);
+    await call('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: screenshotDownloads });
+    await press('(() => { const r = vmScreenshot().el.dom.getBoundingClientRect(); return [r.right - 5, r.top + r.height / 2]; })()');
+    await checks('vmScreenshot().getMenu().isVisible()', true, 'arrow opens the menu instead of copying');
+    await press('(() => { const r = vmScreenshot().getMenu().items.getAt(0).el.dom.getBoundingClientRect(); return [r.left + 15, r.top + r.height / 2]; })()');
+    let pngFile;
+    for (let n = 0; n < 100 && !pngFile; n++) {
+        pngFile = fs.readdirSync(screenshotDownloads).find(name => /^proxmox-vm-104-\d{8}T\d{6}Z\.png$/.test(name));
+        if (!pngFile) await pause(50);
+    }
+    assert.ok(pngFile, 'downloaded the VM screenshot');
+    assert.deepEqual(fs.readFileSync(path.join(screenshotDownloads, pngFile)), Buffer.from(image.bytes));
+    await checks('fixtureRequests()', 0, 'screenshot makes no Proxmox API calls');
     assert.deepEqual(runtimeErrors, [], 'no uncaught browser exceptions');
-    console.log(JSON.stringify({browser:await call('Browser.getVersion'),extjs:await evaluate('Ext.getVersion().toString()'),checks:'Global Documentation toggle; main-region bounds; native view, iframe document, terminal and real local WebSocket preserved; resize and cleanup; navigation/logout; 27 toggles / three defaults; five new report collections and cancellation; baseline export/import/change/scope rejection; edited support Blob bytes; no raw support export bypass; all report return routes; narrow report layouts and support preview; Escape; three-toggle companion; no uncaught browser exceptions.',screenshots:cache},null,2));
+    console.log(JSON.stringify({browser:await call('Browser.getVersion'),extjs:await evaluate('Ext.getVersion().toString()'),checks:'Global Documentation toggle; main-region bounds; native view, iframe document, terminal and real local WebSocket preserved; resize and cleanup; navigation/logout; 28 toggles / three defaults; five report collections and cancellation; baseline export/import/change/scope rejection; edited support Blob bytes; no raw support export bypass; all report return routes; narrow report layouts and support preview; Escape; three-toggle companion; native Screenshot split button, clipboard item pixels and matching PNG download; no uncaught browser exceptions.',screenshots:cache},null,2));
     await call('Browser.close'); socket.close();
 }
 main().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>{child.kill();for(const socket of connections)socket.destroy();socketServer.close();});

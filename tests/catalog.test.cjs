@@ -42,8 +42,8 @@ function fixture(overrides = {}) {
     const calls = [];
     return { calls, read: async (path, query) => { calls.push({ path, query }); return Object.hasOwn(map, path) ? map[path]?.error ? map[path] : { data: map[path] } : { error: 'HTTP 403' }; } };
 }
-test('all 27 features belong to Toolkit; only Copy & Paste remains as a second edition', () => {
-    assert.equal(features.length, 27);
+test('all 28 features belong to Toolkit; only Copy & Paste remains as a second edition', () => {
+    assert.equal(features.length, 28);
     assert.deepEqual(manifest.editions[0].features, features.map(f => f.id));
     assert.deepEqual(manifest.editions.map(e => e.id), ['toolkit', 'copy-paste']);
     assert.deepEqual(manifest.editions[1].features, ['COPY','PASTE_ONLY','PASTE']);

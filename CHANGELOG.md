@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0-dev.2 — VM console screenshots
+
+- Add an opt-in **Screenshot** split button next to **Console** on embedded
+  noVNC VM consoles. The main button copies the display as a PNG image. The
+  arrow opens **Download PNG**.
+- Capture the noVNC canvas at its pixel dimensions and check that the same
+  display is still active before handing off the image.
+- Advance both editions and the manager probe to the same candidate version.
+
 ## 0.8.0-dev.1 — Unreleased local development
 
 - Add five default-off reports: Capacity & Headroom and Cluster Configuration

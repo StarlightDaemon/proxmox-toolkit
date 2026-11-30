@@ -162,7 +162,8 @@ function host({ views = [], manager = 'Violentmonkey', clipboard, subframe = fal
                 },
             };
             components.push(b);
-            if ((type === 'Ext.button.Button' || type === 'Ext.menu.Item') && !config.tooltip?.endsWith(' settings')) created.push(b);
+            if (['Ext.button.Button', 'Ext.button.Split', 'Ext.menu.Item'].includes(type) &&
+                !config.tooltip?.endsWith(' settings')) created.push(b);
             return b;
         },
     };

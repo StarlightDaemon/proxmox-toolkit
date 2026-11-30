@@ -7,7 +7,7 @@ const manifest = require('./editions.json');
 const { features, reports } = require('./features.cjs');
 const root = path.join(__dirname, '..');
 let template = fs.readFileSync(path.join(root, 'src/toolkit.js'), 'utf8').replace(/\r\n/g, '\n');
-for (const file of ['settings', 'console-extras', 'capacity-updates', 'drift-firewall', 'support-bundle', 'catalog-model', 'catalog-ui']) {
+for (const file of ['settings', 'console-extras', 'screenshot', 'capacity-updates', 'drift-firewall', 'support-bundle', 'catalog-model', 'catalog-ui']) {
     const fragment = fs.readFileSync(path.join(root, `src/${file}.js`), 'utf8').replace(/\r\n/g, '\n')
         .replace(/^if \(typeof module.*$/m, '')
         .replace(/^const .* = require\(.*$/gm, '');
@@ -34,6 +34,8 @@ function buildEdition(edition) {
     if (['COPY', 'EXPORT', 'SCOPED', 'FIND'].some(f => enabled.has(f))) enabled.add('EXTRACT');
     if (['COPY', 'DIAGNOSTICS', 'RECIPES', 'SCOPED', 'TASK_REPORT'].some(feature => enabled.has(feature))) enabled.add('WRITE');
     if (['EXPORT', 'DIAGNOSTICS', 'RECIPES', 'SCOPED', 'FIND', 'REVIEW'].some(feature => enabled.has(feature))) enabled.add('PANELS');
+    if (enabled.has('EXPORT') || enabled.has('SCREENSHOT')) enabled.add('DOWNLOAD');
+    if (!enabled.has('SCREENSHOT')) enabled.add('NO_SCREENSHOT');
     if (edition.id === 'toolkit') enabled.add('MENU');
     if (reports.some(f => enabled.has(f))) enabled.add('CATALOG');
     if (edition.id === 'toolkit' || edition.configurable) enabled.add('SETTINGS');
