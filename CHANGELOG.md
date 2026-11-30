@@ -8,6 +8,9 @@
 - Capture the noVNC canvas at its pixel dimensions and check that the same
   display is still active before handing off the image.
 - Advance both editions and the manager probe to the same candidate version.
+- Publish both userscripts as the
+  [v0.8.0-dev.2 prerelease](https://github.com/StarlightDaemon/proxmox-toolkit/releases/tag/v0.8.0-dev.2).
+  The maintainer accepted the published screenshot feature on 2026-11-30.
 
 ## 0.8.0-dev.1 — Unreleased local development
 
