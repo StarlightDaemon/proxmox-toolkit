@@ -83,7 +83,7 @@ test('inline utilities run their handlers and tear down with the group', () => {
     assert.deepEqual(toolbarLabels(view), ['Shell', ...CLIPBOARD, ...UTILITIES]);
 });
 
-test('Console settings show one layout preference, not a 28th feature toggle', () => {
+test('Console settings show one layout preference outside the feature toggles', () => {
     const h = host({ enabledFeatures: [] });
     h.api.openToolkitSettings();
     const tabs = h.components.find(c => c.type === 'Ext.tab.Panel');
@@ -94,7 +94,7 @@ test('Console settings show one layout preference, not a 28th feature toggle', (
     assert.equal(layout.type, 'Ext.form.field.ComboBox');
     assert.equal(layout.getValue(), 'grouped');
     assert.deepEqual(Array.from(layout.store, ([value]) => value), ['grouped', 'inline']);
-    assert.equal(h.components.filter(c => c.type === 'Ext.form.field.Checkbox').length, 27);
+    assert.equal(h.components.filter(c => c.type === 'Ext.form.field.Checkbox').length, 28);
     for (const title of ['Inventory', 'Recovery', 'Troubleshooting', 'Maintenance', 'Integration']) {
         const tab = tabs.items.items.find(c => c.title === title);
         assert.equal(tab.items.items.some(c => c.pveToolkitPreference), false, title);

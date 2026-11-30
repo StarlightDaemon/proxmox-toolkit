@@ -1,5 +1,5 @@
 {
-    "version": "0.8.0-dev.1",
+    "version": "0.8.0-dev.2",
     "repository": "https://github.com/StarlightDaemon/proxmox-toolkit",
     "editions": [
         {
@@ -16,6 +16,7 @@
                 "SCOPED",
                 "FIND",
                 "REVIEW",
+                "SCREENSHOT",
                 "SERIAL",
                 "CUSTOM_PORT",
                 "INVENTORY",

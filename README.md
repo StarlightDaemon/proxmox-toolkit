@@ -7,11 +7,12 @@
 
 Native clipboard tools and configurable read-only management reports for Proxmox VE.
 
-**Development checkout: 0.8.0-dev.1.** The local candidate adds five default-off
-reports, bringing Toolkit to 27 toggles. Published stable remains **0.7.0** with
-22 toggles; the installation links below intentionally select that release.
-See the [0.8 expansion plan and acceptance criteria](docs/EXPANSION-0.8.md) and
-[development catalog](docs/CATALOG.md). The candidate is on `main` but not released, published or live-qualified.
+**Development candidate 0.8.0-dev.2** adds an opt-in Screenshot button for
+embedded graphical VM consoles. The development catalog now has 28 toggles,
+including the five reports from dev.1. The installation links below select
+published stable **0.7.0**, with 22 toggles. See the
+[screenshot workflow](docs/USAGE.md#vm-console-screenshot) and
+[0.8 report acceptance criteria](docs/EXPANSION-0.8.md).
 
 - **Copy** captures retained scrollback or the active alternate screen as plain text, joining wrapped lines.
 - **Paste Only** pastes clipboard text without appending Enter.

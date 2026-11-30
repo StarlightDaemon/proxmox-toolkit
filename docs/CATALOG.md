@@ -1,6 +1,6 @@
 # Toolkit catalog and settings
 
-This guide describes local **0.8.0-dev.1**, with 27 Toolkit toggles. The five
+This guide describes local **0.8.0-dev.2**, with 28 Toolkit toggles. The five
 new reports and their limits are detailed in the [expansion plan](EXPANSION-0.8.md).
 Published stable **0.7.0** remains available with its 22-toggle catalog and
 maintainer-accepted workflow. New runtime behavior has not inherited that live
@@ -99,6 +99,7 @@ never saves the draft or starts collection. Long report results still scroll.
 | Find in Scrollback | Tools menu: case-insensitive literal search of a captured retained-output snapshot, Previous/Next results and logical line numbers. Maximum 500 matches; query up to 1,024 characters. Reopen for newer output. No regex or terminal-output observer. |
 | Review & Paste | Tools menu: read clipboard on activation, edit in a native panel, then Paste reviewed text. No Enter appended. Uses the existing validation/lease/session rules and no automatic retries. The editor expires after five minutes and closes on hide, navigation or observed session replacement. It clears after successful dispatch. Multiline text is not a guarantee against execution by the active program. |
 | VM serial consoles | Permit the existing console actions in owned embedded `kvm` xterm frames with the exact node and VMID. Requires an already configured serial console; does not configure a VM. noVNC, SPICE, standalone windows and PDM remote consoles remain excluded. |
+| VM Console Screenshot | Show **Screenshot** beside **Console** when the embedded VM noVNC view is open. Click it to copy an image or select **Download PNG** from the arrow. |
 | Custom HTTPS origin / proxy path | Permit an explicitly included non-8006 HTTPS origin, or a same-origin proxy prefix such as `/pve/`. No default host broadening and no cross-origin iframe access. Requires separate acceptance of the actual proxy layout. |
 
 For custom origins, replace the manager's include rule with the exact desired

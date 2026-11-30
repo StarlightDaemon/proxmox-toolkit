@@ -30,7 +30,7 @@
     // #if PANELS
     const panels = new Set();
     // #endif
-    // #if EXPORT
+    // #if DOWNLOAD
     const downloads = new Set();
     // #endif
     let clipboardLease = null;
@@ -648,7 +648,7 @@
         if (pendingWrite?.state.panel === panel) pendingWrite.cancel();
         // #endif
         // #if EXPORT
-        for (const download of [...downloads]) if (download.state.panel === panel) cleanDownload(download);
+        for (const download of [...downloads]) if (download.panel === panel) cleanDownload(download);
         // #endif
         for (const action of panel.actions) clearTimeout(action.feedbackTimer);
         // ExtJS owns attached children. Destroy only survivors after their owner.
@@ -670,6 +670,8 @@
         const fence = '`'.repeat(longest + 1);
         return `${fence}\n${text}\n${fence}\n`;
     }
+    // #endif
+    // #if DOWNLOAD
 
     function cleanDownload(download) {
         clearTimeout(download.timer);
@@ -678,25 +680,36 @@
         try { if (download.url) URL.revokeObjectURL(download.url); } catch { /* Teardown. */ }
     }
 
-    function requestDownload(state, text, markdown) {
-        const download = { state };
+    function downloadBlob(blob, filename, panel) {
+        const download = { panel };
         downloads.add(download);
         try {
-            const data = exportContent(text, markdown);
-            download.url = URL.createObjectURL(new Blob([data], { type: markdown ? 'text/markdown;charset=utf-8' : 'text/plain;charset=utf-8' }));
+            download.url = URL.createObjectURL(blob);
             download.anchor = document.createElement('a');
             download.anchor.href = download.url;
-            const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
-            download.anchor.download = `proxmox-console-${stamp}.${markdown ? 'md' : 'txt'}`;
+            download.anchor.download = filename;
             download.anchor.hidden = true;
             document.body.appendChild(download.anchor);
             download.anchor.click();
             // Retain the URL briefly for asynchronous browser consumption.
             download.anchor.remove();
             download.timer = setTimeout(() => cleanDownload(download), 1000);
+        } catch (error) {
+            cleanDownload(download);
+            throw error;
+        }
+    }
+    // #endif
+    // #if EXPORT
+
+    function requestDownload(state, text, markdown) {
+        try {
+            const data = exportContent(text, markdown);
+            const blob = new Blob([data], { type: markdown ? 'text/markdown;charset=utf-8' : 'text/plain;charset=utf-8' });
+            const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+            downloadBlob(blob, `proxmox-console-${stamp}.${markdown ? 'md' : 'txt'}`, state.panel);
             feedback(state, 'Download requested', 'fa fa-info-circle');
         } catch {
-            cleanDownload(download);
             feedback(state, 'Download request failed', 'fa fa-exclamation-triangle');
         }
     }
@@ -975,8 +988,13 @@
     }
 
     function installForCurrentConsole() {
+        // #if NO_SCREENSHOT
         if (!ACTIONS.length) return;
+        // #endif
         if (document.hidden) {
+            // #if SCREENSHOT
+            cancelScreenshot();
+            // #endif
             // #if PANELS
             closePanels();
             // #endif
@@ -997,6 +1015,9 @@
             const Ext = page.Ext;
             if (!page.PVE || !Ext?.ComponentQuery?.query || !Ext.create) return;
             const anchors = Ext.ComponentQuery.query('pveConsoleButton');
+            // #if SCREENSHOT
+            if (screenshotsEnabled) installScreenshotControls(Ext, anchors);
+            // #endif
             const seen = new Set();
             for (const anchor of anchors) {
                 let toolbar;
@@ -1056,6 +1077,9 @@
     }
 
     /* @console-extras */
+    // #if SCREENSHOT
+    /* @screenshot */
+    // #endif
     // #if SETTINGS
     /* @settings */
     // #endif
@@ -1074,7 +1098,17 @@
     ACTIONS = ACTIONS.filter(action => featureEnabled(action.id));
     // #endif
     if (!allowedOrigin) return;
+    // #if SCREENSHOT
+    screenshotsEnabled = featureEnabled('SCREENSHOT');
+    if (!ACTIONS.length && !screenshotsEnabled) return;
+    if (screenshotsEnabled) {
+        window.addEventListener('hashchange', cancelScreenshot);
+        window.addEventListener('pagehide', cancelScreenshot);
+    }
+    // #endif
+    // #if NO_SCREENSHOT
     if (!ACTIONS.length) return;
+    // #endif
     // Periodic recovery avoids private router hooks and terminal-output observers.
     setInterval(installForCurrentConsole, SCAN_INTERVAL_MS);
     document.addEventListener('visibilitychange', installForCurrentConsole);
@@ -1082,7 +1116,7 @@
     window.addEventListener('hashchange', closePanels);
     window.addEventListener('pagehide', closePanels);
     // #endif
-    // #if EXPORT
+    // #if DOWNLOAD
     window.addEventListener('pagehide', () => { for (const download of [...downloads]) cleanDownload(download); });
     // #endif
     // #if WRITE

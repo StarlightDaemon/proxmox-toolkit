@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         Proxmox Copy & Paste 0.8.0-dev.1
+// @name         Proxmox Copy & Paste 0.8.0-dev.2
 // @namespace    homelab
-// @version      0.8.0-dev.1
+// @version      0.8.0-dev.2
 // @description  Development candidate: Copy, Paste & Execute and Paste Only with persistent feature toggles for Proxmox consoles.
 // @include      https://*:8006/*
 // @grant        GM_setClipboard
@@ -881,7 +881,7 @@ function mountToolkitLauncher() {
     finally { scheduleToolkitLauncher(); }
 }
 function openToolkitSettings(section) {
-    const win = createToolkitWorkspace('Proxmox Copy & Paste 0.8.0-dev.1 settings');
+    const win = createToolkitWorkspace('Proxmox Copy & Paste 0.8.0-dev.2 settings');
     if (!win) return;
     try {
         const draft = settingsDraft || normalizeSettings(runtimeSettings);
@@ -1009,9 +1009,9 @@ function initializeSettings(start) {
         if (value && (value.schema !== 1 || !value.features || typeof value.features !== 'object')) settingsLoadError = true;
         if (settingsLoadError) for (const key of Object.keys(runtimeSettings.features)) runtimeSettings.features[key] = false;
         try {
-            if (typeof GM_registerMenuCommand === 'function') GM_registerMenuCommand('Toolkit settings (0.8.0-dev.1)', openToolkitSettings);
+            if (typeof GM_registerMenuCommand === 'function') GM_registerMenuCommand('Toolkit settings (0.8.0-dev.2)', openToolkitSettings);
             else if (typeof GM !== 'undefined' && typeof GM.registerMenuCommand === 'function')
-                Promise.resolve(GM.registerMenuCommand('Toolkit settings (0.8.0-dev.1)', openToolkitSettings)).catch(() => {});
+                Promise.resolve(GM.registerMenuCommand('Toolkit settings (0.8.0-dev.2)', openToolkitSettings)).catch(() => {});
         } catch { /* The header entry works without a manager menu command. */ }
         mountToolkitLauncher();
         window.addEventListener('hashchange', () => { closeToolkitDialog(); mountToolkitLauncher(); });

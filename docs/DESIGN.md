@@ -1,14 +1,15 @@
 # Design
 
-The working candidate is **0.8.0-dev.1**. Published stable 0.7.0 and its evidence
+The working candidate is **0.8.0-dev.2**. Published stable 0.7.0 and its evidence
 remain preserved. The [0.8 expansion plan](EXPANSION-0.8.md) records five approved
 local additions: capacity/history, imported-baseline changes, support bundles,
 firewall configuration and update readiness. These reuse the existing workspace,
 GET client, request budgets and cancellation; no background collection is added.
 Model fragments separate collection/analysis for capacity/updates,
 drift/firewall and support-bundle preparation. The registry assigns the five
-reports to Inventory, Troubleshooting and Maintenance. Toolkit has 27 toggles;
-Copy & Paste retains three. All five new reports default off.
+reports to Inventory, Troubleshooting and Maintenance. Toolkit has 28 toggles
+including the opt-in noVNC screenshot action. Copy & Paste retains three.
+All five new reports default off.
 
 Baselines are explicitly exported/imported, validated and held in memory.
 Support bundles expose a preview and assisted redaction before local export.
@@ -109,6 +110,14 @@ Each directly installable edition adds its selected native ExtJS actions beside 
 The manager's include rule selects eligible pages. A runtime guard also requires HTTPS, port 8006, and the top-level page. Restrict installation to trusted hosts: page globals are integration points, not authentication.
 
 Discovery queries native `pveConsoleButton` components and uses their console type, node, and guest identity rather than translated labels. It searches iframe descendants of the toolbar owner's element. The loaded frame URL must be same-origin and match the console identity and `xtermjs=1`; remote-console parameters are excluded. Exactly one eligible terminal and one native anchor per toolbar are required.
+
+The noVNC split button uses the same toolbar discovery pass. It requires one
+visible, same-origin KVM frame with `novnc=1` and matching node and VMID, plus
+one usable display canvas in the connected noVNC document. The explicit click
+encodes that canvas to PNG. Copy calls the browser clipboard API during the
+click with a promise for the encoded PNG and takes the existing clipboard
+lease. Download uses a temporary Blob URL. Both paths revalidate the frame,
+document, canvas and page route before handing off the PNG.
 
 The terminal is resolved again on every action. Each synchronous scan shares its resolved console between Copy availability, Paste availability, and pending-paste validation; that result is never cached across scans or asynchronous clipboard access. Missing/failed discovery cancels pending input without falling back to a previous result. A unique eligible native anchor may host Diagnostics even while its frame is missing or ambiguous; other actions remain disabled. Multiple native anchors prevent integration. Resolver observations use fixed reason codes and counts, with null for unobserved values. Hide-event, post-read, and post-paste checks still resolve independently. Unavailable or ambiguous contexts disable the buttons instead of falling back to another console. Persistent state retains the toolbar/buttons, not a long-lived terminal reference. A pending input action temporarily holds the exact frame, terminal, socket, and loaded URL for validation. An explicitly opened recipe panel retains its reviewed target until close; it is revalidated before copying.
 

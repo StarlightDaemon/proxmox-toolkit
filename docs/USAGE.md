@@ -2,11 +2,11 @@
 
 [Project overview](../README.md) · [Installation and updates](INSTALL.md)
 
-Published stable 0.7.0 provides 22 configurable capabilities. The local
-0.8.0-dev.1 candidate adds five reports for 27 toggles; see [catalog and
-settings](CATALOG.md) for their workflows and [the expansion plan](EXPANSION-0.8.md)
-for acceptance limits. The console behavior below is preserved. Copy & Paste
-includes only the three clipboard actions.
+Published stable 0.7.0 provides 22 configurable capabilities. Development
+candidate 0.8.0-dev.2 adds **VM Console Screenshot** to the five reports from
+dev.1, for 28 toggles. See the [catalog](CATALOG.md) for feature workflows and
+the [expansion plan](EXPANSION-0.8.md) for the report acceptance criteria.
+Copy & Paste includes only the three clipboard actions.
 
 Click **Toolkit** immediately left of global
 **Documentation** to toggle the native workspace. It fills the main content area;
@@ -16,6 +16,21 @@ resource follows normal Proxmox navigation; Save & Reload explicitly reloads.
 Console actions appear left to right as
 **Copy → Paste Only → Paste & Execute**, with disabled actions omitted.
 Enabled management reports have **Open report** buttons alongside their settings in the six category tabs. Back to Toolkit returns to the report's category with the unsaved settings draft intact.
+
+## VM Console Screenshot
+
+In Toolkit 0.8.0-dev.2, enable **VM Console Screenshot** under **Toolkit →
+Console**, then choose **Save & Reload**. Select a virtual machine and open its
+embedded **Console** tab. After the noVNC display connects, click **Screenshot**
+beside the native **Console** button. Paste into an application that accepts
+images. For a file, open the arrow beside **Screenshot** and choose **Download
+PNG**. The browser handles the file destination and suggests a filename such as
+`proxmox-vm-104-20261130T213405Z.png`.
+
+The capture uses the display canvas at its pixel dimensions. Browser scaling
+does not resample the PNG. In noVNC's clipped viewport mode, the PNG follows
+that viewport. If the browser blocks image clipboard access, use **Download
+PNG** from the arrow.
 
 ## Copy
 

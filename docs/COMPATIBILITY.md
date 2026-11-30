@@ -14,7 +14,8 @@ development and maintainer-tested combination.
 | VM serial console | Toolkit opt-in; requires an accessible xterm serial console and verification in the installed environment. Copy & Paste does not include the serial extension. |
 | Custom HTTPS origin or reverse-proxy path | Toolkit opt-in; configure the trusted-host rule, custom-origin setting and API prefix as described in the [catalog](CATALOG.md). Environment-specific qualification remains open. |
 | Management reports | Toolkit only; read-only requests use the current Proxmox session and its permissions. Restricted or missing data can produce partial results or unknowns. |
-| Graphical VM consoles using noVNC or SPICE | Outside the xterm clipboard integration. This does not exclude QEMU/KVM guests from management reports. |
+| Embedded graphical VM console using noVNC | Toolkit 0.8.0-dev.2 adds an opt-in **Screenshot** action. Image copy requires the browser’s PNG clipboard API. The dropdown offers a local PNG download. |
+| External SPICE viewers and standalone noVNC windows | Screenshot scope is the embedded VM Console tab. |
 | Separate console browser windows and PDM remote consoles | Outside the current integration scope. Use the embedded console in the main Proxmox VE interface. |
 
 “Separate console browser windows” describes how the console is opened, not

@@ -87,6 +87,9 @@ function createToolkitWorkspace(title) {
     // #if WRITE
     pendingWrite?.cancel();
     // #endif
+    // #if SCREENSHOT
+    cancelScreenshot();
+    // #endif
     // #if PANELS
     closePanels();
     // #endif

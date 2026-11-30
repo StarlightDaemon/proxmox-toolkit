@@ -3,7 +3,36 @@
 For a concise overview of console scope and browser/manager guidance, see
 [Compatibility](COMPATIBILITY.md). This page retains detailed evidence and history.
 
-## Current local candidate — 0.8.0-dev.1
+## Current local candidate — 0.8.0-dev.2
+
+Toolkit has 28 feature toggles. The three text clipboard actions default on.
+**VM Console Screenshot** is opt-in. The candidate adds a native split button
+for an embedded noVNC VM console. The local build and static checks passed,
+along with 461 Node tests using the pinned xterm fixture. In headless Chrome
+155.0.8059.85 with ExtJS 7.0.0.168, the fixture clicked both halves of the
+split button, decoded the clipboard item to verify pixel colors and dimensions,
+and matched those PNG bytes to the browser download. The fixture intercepted
+the clipboard write. See [screenshot acceptance](#vm-console-screenshot-acceptance)
+for the system clipboard and installed noVNC checks in Firefox and Violentmonkey.
+The maintainer gave positive overall feedback on 2026-11-30 and approved
+prerelease publication. Detailed per-scenario observations remain open.
+
+## VM console screenshot acceptance
+
+1. In Firefox with Violentmonkey, replace the existing Toolkit entry with the
+   candidate and confirm `@version 0.8.0-dev.2` and the trusted HTTPS host rule.
+2. Enable **VM Console Screenshot** in **Toolkit → Console**, then **Save &
+   Reload**. Open the **Console** tab inside a VM using noVNC.
+3. Click **Screenshot** and paste into an image-capable application. Check
+   that the pasted image contains the current guest display.
+4. Open the arrow and choose **Download PNG**. Open the file and check the
+   display, image dimensions and VMID in the filename.
+5. Move to a different VM or to **Summary**, then return to the console. Check
+   that the button follows the graphical console and can capture again.
+
+Record the PVE, Firefox and Violentmonkey versions with any failures.
+
+## 0.8.0-dev.1 report evidence
 
 The five-report expansion has its own [scope and acceptance criteria](EXPANSION-0.8.md).
 Toolkit now has 27 toggles across the same six categories; only the three
@@ -336,7 +365,7 @@ contents, or live Proxmox compatibility.
 
 Install the chosen [edition source](EDITIONS.md#choose-an-edition) in Firefox
 with Violentmonkey, following the [migration/rollback instructions](INSTALL.md).
-Confirm the edition name, exact candidate version `0.8.0-dev.1`, and your
+Confirm the edition name, the exact version of the candidate being tested, and your
 trusted-host rule. Test Toolkit alone and Copy & Paste alone in separate runs;
 keep the other edition and all older entries disabled. Retain stable 0.7.0 for
 rollback. The five new reports also require the [0.8 scenarios](EXPANSION-0.8.md). Record browser,

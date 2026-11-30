@@ -20,6 +20,7 @@ test('Copy & Paste physically omits management, utility panels, exports and extr
     assert.doesNotMatch(text,/fetch\(|CatalogModel|CapacityUpdates|DriftFirewall|SupportBundle|openExport|openDiagnostics|openRecipes|openReview|openScopedCopy|openFind|function localDownload/);
     assert.match(text,/GM_getValue/);assert.match(text,/GM_setClipboard/);assert.match(text,/navigator.clipboard.readText/);
     assert.match(text,/\['shell', 'lxc'\]/);assert.doesNotMatch(text,/allowed.push\('kvm'\)/);
+    assert.doesNotMatch(text, /pveToolkitScreenshotButton|ClipboardItem|Download PNG/);
 });
 test('build preserves literal regex replacement tokens in report fragments', () => {
     const text = buildEdition(manifest.editions[0]);
