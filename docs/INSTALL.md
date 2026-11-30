@@ -4,8 +4,8 @@
 
 Firefox + Violentmonkey is the primary target for Proxmox Toolkit 0.7.0, promoted from the maintainer-tested dev.8 runtime. Other browser/manager results and detailed qualification limits are recorded in [Testing](TESTING.md).
 
-The working tree also contains an unreleased **0.8.0-dev.2** development
-candidate. The release links below continue to install stable 0.7.0. For an
+The current development prerelease is the **0.8.0-dev.2**
+candidate. See [GitHub prereleases](https://github.com/StarlightDaemon/proxmox-toolkit/releases) for candidate packages. The release links below install stable 0.7.0. For an
 operator-requested candidate test, use the locally generated edition, confirm
 its exact version/hash, retain the stable file for rollback and replace the
 existing manager entry with the same trusted-host restrictions. Enable the

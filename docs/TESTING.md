@@ -14,6 +14,8 @@ split button, decoded the clipboard item to verify pixel colors and dimensions,
 and matched those PNG bytes to the browser download. The fixture intercepted
 the clipboard write. See [screenshot acceptance](#vm-console-screenshot-acceptance)
 for the system clipboard and installed noVNC checks in Firefox and Violentmonkey.
+The maintainer gave positive overall feedback on 2026-11-30 and approved
+prerelease publication. Detailed per-scenario observations remain open.
 
 ## VM console screenshot acceptance
 
