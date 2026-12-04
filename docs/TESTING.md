@@ -3,7 +3,15 @@
 For a concise overview of console scope and browser/manager guidance, see
 [Compatibility](COMPATIBILITY.md). This page retains detailed evidence and history.
 
-## Current local candidate — 0.8.0-dev.2
+## Unreleased maintenance build — 0.8.0-dev.3
+
+Regression tests cover malformed saved settings, screenshot cancellation after PNG encoding,
+configuration comparison, truncated storage discovery, recovery exports, literal redaction
+and spreadsheet formula handling. Live observations below apply to their named versions.
+
+<a id="current-local-candidate--080-dev2"></a>
+
+## Published prerelease — 0.8.0-dev.2
 
 Toolkit has 28 feature toggles. The three text clipboard actions default on.
 **VM Console Screenshot** is opt-in. The candidate adds a native split button

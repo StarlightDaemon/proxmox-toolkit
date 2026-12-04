@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         Proxmox Toolkit 0.8.0-dev.2
+// @name         Proxmox Toolkit 0.8.0-dev.3
 // @namespace    homelab
-// @version      0.8.0-dev.2
+// @version      0.8.0-dev.3
 // @description  Development candidate: Configurable console tools and read-only management reports for Proxmox VE.
 // @include      https://*:8006/*
 // @grant        GM_setClipboard
@@ -721,7 +721,7 @@
     // allowlisted constant; exceptions are deliberately discarded.
     function diagnosticReport(state) {
         const report = {
-            schema: 'proxmox-toolkit-diagnostics/1', version: '0.8.0-dev.2', edition: 'toolkit',
+            schema: 'proxmox-toolkit-diagnostics/1', version: '0.8.0-dev.3', edition: 'toolkit',
             manager: null, context: null, eligible: null,
             counts: { anchors: null, frames: null, inaccessibleFrames: null },
             capabilities: { clipboardRead: null, clipboardWrite: null, activationApi: null,
@@ -1182,8 +1182,10 @@ function openReview(state, text, captured) {
             feedback(state, copy ? 'Clipboard completion unconfirmed. Use Download PNG from the arrow.' :
                 'Screenshot capture timed out', 'fa fa-exclamation-triangle');
         }, SCREENSHOT_TIMEOUT_MS);
-        const png = new Promise((resolve, reject) => {
+        const cancelled = new Promise((_, reject) => {
             operation.abort = () => reject(new Error('Screenshot cancelled'));
+        });
+        const encoding = new Promise((resolve, reject) => {
             target.canvas.toBlob(blob => {
                 if (activeScreenshot !== operation) return;
                 try {
@@ -1199,6 +1201,7 @@ function openReview(state, text, captured) {
                 }
             }, 'image/png');
         });
+        const png = Promise.race([encoding, cancelled]);
         // The browser checks the click when write() is called. Supply a promise
         // so PNG encoding can finish later. Observe it even if write throws.
         png.catch(() => {});
@@ -1206,7 +1209,9 @@ function openReview(state, text, captured) {
             if (copy) {
                 const written = clipboard.write([new ClipboardItem({ 'image/png': png })]);
                 showClipboardBusy();
-                await Promise.all([png, written]);
+                // A browser write can remain pending after encoding finishes.
+                // Stop waiting on teardown without claiming to revoke the OS write.
+                await Promise.race([Promise.all([png, written]), cancelled]);
                 if (activeScreenshot === operation) feedback(state, 'Screenshot copied', 'fa fa-check');
             } else {
                 const blob = await png;
@@ -1306,10 +1311,14 @@ const DEFAULT_TOOLS_LAYOUT = 'grouped';
 function defaultSettings() {
     return { schema: 1, features: Object.fromEntries(FEATURE_CATALOG.map(f => [f.id, f.defaultOn])), apiPrefix: '/' };
 }
+function validStoredSettings(value) {
+    return value?.schema === 1 && Object.prototype.toString.call(value.features) === '[object Object]' &&
+        FEATURE_CATALOG.every(f => !Object.hasOwn(value.features, f.id) || typeof value.features[f.id] === 'boolean');
+}
 function normalizeSettings(value) {
     const result = defaultSettings();
     result.toolsLayout = DEFAULT_TOOLS_LAYOUT;
-    if (!value || value.schema !== 1 || !value.features || typeof value.features !== 'object') return result;
+    if (!validStoredSettings(value)) return result;
     for (const f of FEATURE_CATALOG) if (typeof value.features[f.id] === 'boolean') result.features[f.id] = value.features[f.id];
     if (typeof value.apiPrefix === 'string' && /^\/(?:[a-zA-Z0-9_-]+\/)*$/.test(value.apiPrefix)) result.apiPrefix = value.apiPrefix;
     if (TOOLS_LAYOUTS.includes(value.toolsLayout)) result.toolsLayout = value.toolsLayout;
@@ -1523,7 +1532,7 @@ function localDownload(text, extension, mime = 'text/plain;charset=utf-8') {
     } catch (error) { cleanup(); throw error; }
 }
 function openToolkitSettings(section) {
-    const win = createToolkitWorkspace('Proxmox Toolkit 0.8.0-dev.2 settings');
+    const win = createToolkitWorkspace('Proxmox Toolkit 0.8.0-dev.3 settings');
     if (!win) return;
     try {
         const draft = settingsDraft || normalizeSettings(runtimeSettings);
@@ -1673,12 +1682,12 @@ function openToolkitSettings(section) {
 function initializeSettings(start) {
     const finish = value => {
         runtimeSettings = normalizeSettings(value);
-        if (value && (value.schema !== 1 || !value.features || typeof value.features !== 'object')) settingsLoadError = true;
+        if (value != null && !validStoredSettings(value)) settingsLoadError = true;
         if (settingsLoadError) for (const key of Object.keys(runtimeSettings.features)) runtimeSettings.features[key] = false;
         try {
-            if (typeof GM_registerMenuCommand === 'function') GM_registerMenuCommand('Toolkit settings (0.8.0-dev.2)', openToolkitSettings);
+            if (typeof GM_registerMenuCommand === 'function') GM_registerMenuCommand('Toolkit settings (0.8.0-dev.3)', openToolkitSettings);
             else if (typeof GM !== 'undefined' && typeof GM.registerMenuCommand === 'function')
-                Promise.resolve(GM.registerMenuCommand('Toolkit settings (0.8.0-dev.2)', openToolkitSettings)).catch(() => {});
+                Promise.resolve(GM.registerMenuCommand('Toolkit settings (0.8.0-dev.3)', openToolkitSettings)).catch(() => {});
         } catch { /* The header entry works without a manager menu command. */ }
         mountToolkitLauncher();
         window.addEventListener('hashchange', () => { closeToolkitDialog(); mountToolkitLauncher(); });
@@ -2258,7 +2267,7 @@ const SupportBundle = (() => {
         const source = { schema: 'proxmox-toolkit-support/1', collectedAt: report.collectedAt,
             scope: report.scope, selection: report.selection, symptoms, reproductionSteps: steps,
             bundle: report.bundle, issues: report.issues, notes: report.notes };
-        const known = new Set(custom);
+        const known = new Set();
         if (options.redact !== false) {
             for (const n of report.bundle?.nodes || []) if (typeof n === 'string') known.add(n);
             for (const g of report.bundle?.subjects || []) for (const k of ['node', 'name']) if (typeof g[k] === 'string' && g[k]) known.add(g[k]);
@@ -2292,7 +2301,10 @@ const SupportBundle = (() => {
         // Match original text once: generated placeholders must never be reprocessed.
         // Email and host matches anchor on a lookbehind rather than a word boundary so a long
         // hyphen/dot run offers one start position instead of one per word.
-        const literals = [...known].filter(Boolean).sort((a, b) => b.length - a.length);
+        const alternatives = values => [...new Set(values)].filter(Boolean).sort((a, b) => b.length - a.length)
+            .map(v => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+        const literals = alternatives(known);
+        const manual = custom.length ? new RegExp(alternatives(custom), 'gi') : null;
         const patterns = options.redact === false ? [] : [
             String.raw`(?<email>(?<![A-Z0-9._%+-])[A-Z0-9._%+-]+@[A-Z0-9.-]+(?:\.[A-Z]{2,}|![A-Z0-9._-]+)?\b)`,
             String.raw`(?<mac>\b(?:[0-9a-f]{2}:){5}[0-9a-f]{2}\b)`,
@@ -2300,7 +2312,7 @@ const SupportBundle = (() => {
             String.raw`(?<ipv6>(?<![\w])(?:[0-9a-f]{0,4}:){2,}[0-9a-f:.]*(?![\w]))`,
             String.raw`(?<host>(?<![a-z0-9-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*\b)`,
         ];
-        if (literals.length) patterns.push(`(?<literal>(?<![\\w.-])(?:${literals.map(v => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\w.-]))`);
+        if (literals.length) patterns.push(`(?<literal>(?<![\\w.-])(?:${literals})(?![\\w.-]))`);
         const pattern = patterns.length ? new RegExp(patterns.join('|'), 'gi') : null;
         // Clock times such as 01:02:03 share IPv6 characters but are not addresses:
         // require a compressed form, eight groups, or six groups plus embedded IPv4.
@@ -2316,7 +2328,34 @@ const SupportBundle = (() => {
                 if (groups.key !== undefined) return secret(groups.key, groups.dq !== undefined ? '"' : groups.sq !== undefined ? "'" : '');
                 return secret();
             });
-            if (pattern) text = text.replace(pattern, (match, ...args) => args.at(-1).ipv6 !== undefined && !ipv6(match) ? match : label(match));
+            if (!manual) {
+                if (pattern) text = text.replace(pattern, (match, ...args) => args.at(-1).ipv6 !== undefined && !ipv6(match) ? match : label(match));
+            } else if (!pattern) {
+                text = text.replace(manual, match => label(match));
+            } else {
+                // Match both sets against the same original text. Merge overlaps so a
+                // literal inside a hostname (or spanning one) cannot expose either value.
+                const automatic = text.matchAll(pattern), explicit = text.matchAll(manual);
+                let a = automatic.next().value, e = explicit.next().value;
+                let begin = 0, end = 0, result = '';
+                while (a || e) {
+                    let match;
+                    if (a && (!e || a.index <= e.index)) {
+                        match = a; a = automatic.next().value;
+                        if (match.groups.ipv6 !== undefined && !ipv6(match[0])) continue;
+                    } else {
+                        match = e; e = explicit.next().value;
+                    }
+                    if (match.index >= end) {
+                        if (end > begin) result += label(text.slice(begin, end));
+                        result += text.slice(end, match.index);
+                        begin = match.index;
+                    }
+                    end = Math.max(end, match.index + match[0].length);
+                }
+                if (end > begin) result += label(text.slice(begin, end));
+                text = result + text.slice(end);
+            }
             return secretPattern ? text.replaceAll(SENTINEL, '[REDACTED-SECRET]') : text;
         };
         const visit = v => typeof v === 'string' ? scrub(v) : Array.isArray(v) ? v.map(visit) : v && typeof v === 'object' ?
@@ -2392,9 +2431,13 @@ const CatalogModel = (() => {
             return out;
         };
         const a = clean(left), b = clean(right);
+        const display = (config, key) => {
+            if (!Object.hasOwn(config, key)) return null;
+            return configKey(key) ? config[key] : 'Value withheld';
+        };
         return [...new Set([...Object.keys(a), ...Object.keys(b)])].sort()
             .filter(key => JSON.stringify(a[key]) !== JSON.stringify(b[key]))
-            .map(key => ({ setting: key, left: a[key] ?? null, right: b[key] ?? null }));
+            .map(key => ({ setting: key, left: display(a, key), right: display(b, key) }));
     }
     function mounts(config, type) {
         return Object.entries(config || {}).filter(([k]) => diskKey(k)).map(([key, raw]) => {
@@ -2426,7 +2469,7 @@ const CatalogModel = (() => {
     function csv(rows, columns) {
         const cell = v => {
             let s = typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v ?? '');
-            if (/^[\s]*[=+@-]/.test(s) || /^[\t\r\n]/.test(s)) s = `'${s}`;
+            if (/^[\s]*[=+@＝＋＠－-]/.test(s) || /^[\t\r\n]/.test(s)) s = `'${s}`;
             return `"${s.replace(/"/g, '""')}"`;
         };
         return [columns.map(cell).join(','), ...rows.map(r => columns.map(k => cell(r[k])).join(','))].join('\r\n');
@@ -2541,7 +2584,8 @@ const CatalogModel = (() => {
             if (options.baseline ? pair.length !== 1 : pair.length !== 2) throw Error('Select two visible guest IDs, or one guest and an exported configuration baseline.');
             const a = await config(pair[0]), b = options.baseline || await config(pair[1]);
             if (!a || !b) throw Error('Both configurations must be readable.');
-            report.rows = configDiff(a, b, options.ignoreIdentity !== false);
+            // An exported baseline contains only the allowlisted configuration fields.
+            report.rows = configDiff(options.baseline ? safeConfig(a) : a, b, options.ignoreIdentity !== false);
             report.baselines = pair.map(identity);
             report.currentConfiguration = safeConfig(a);
             report.pending = [];
@@ -2549,7 +2593,7 @@ const CatalogModel = (() => {
                 const pending = await get(`${guestPath(g)}/pending`);
                 report.pending.push({ ...identity(g), changes: array(pending).filter(p => configKey(p.key) && (p.pending !== undefined || p.delete)).map(p => pick(p, ['key', 'value', 'pending', 'delete'])) });
             });
-            report.notes.push('Current configurations compared. Pending changes are listed separately. Credentials and free-form descriptions are omitted.');
+            report.notes.push('Current configurations compared. Pending changes are listed separately. Unrecognized settings show differences by name only. Credentials and free-form descriptions are omitted.');
         } else if (id === 'SNAPSHOTS') {
             await each(guests, async g => {
                 const snaps = await get(`${guestPath(g)}/snapshot`);
@@ -2601,7 +2645,7 @@ const CatalogModel = (() => {
             report.notes.push('Backup identity is matched by VMID within this origin; reused IDs can refer to earlier guests. A found backup is not proof of successful restore. External copies, PBS verification, group-task outcomes and retention gaps may be invisible.');
         } else if (id === 'STORAGE') {
             const refs = new Map(), globalRefs = new Map();
-            let complete = true;
+            let complete = allGuests.length === visibleGuests.length;
             await each(allGuests, async g => {
                 const c = await config(g);
                 if (!c) { complete = false; return; }
@@ -2697,7 +2741,9 @@ const CatalogModel = (() => {
             report.networks = [];
             await each(wantedNodes, async node => { const data = await get(`/nodes/${part(node)}/network`); report.networks.push({ node, interfaces: data === null ? null : array(data).map(n => pick(n,
                 ['iface', 'type', 'address', 'netmask', 'gateway', 'cidr', 'bridge_ports', 'slaves', 'bond_slaves', 'mtu', 'bridge_vlan_aware'])) }); });
-            report.ha = await get('/cluster/ha/resources');
+            const ha = await get('/cluster/ha/resources');
+            report.ha = ha === null ? null : ha.map(service => pick(service,
+                ['sid', 'type', 'state', 'group', 'max_restart', 'max_relocate', 'failback']));
             report.mappings = {};
             for (const type of ['pci', 'usb']) report.mappings[type] = array(await get(`/cluster/mapping/${type}`)).map(m => ({ id: scalar(m.id), map: array(m.map).filter(v => typeof v === 'string') }));
             report.checklist = ['Store guest backups separately and test restoration.', 'Back up actual host files and cluster configuration with an appropriate backup tool.',
@@ -2881,7 +2927,7 @@ function openCatalogReport(id, initial = {}) {
         if (id === 'SUPPORT') {
             if (!options.supportSections.length) { status.textContent = 'Choose at least one evidence section.'; return; }
             const info = typeof GM_info !== 'undefined' ? GM_info : typeof GM !== 'undefined' ? GM.info : undefined;
-            options.toolkit = { version: '0.8.0-dev.2', edition: 'toolkit',
+            options.toolkit = { version: '0.8.0-dev.3', edition: 'toolkit',
                 manager: ['Violentmonkey', 'Tampermonkey', 'Greasemonkey', 'FireMonkey'].includes(info?.scriptHandler) ? info.scriptHandler : null,
                 clipboardRead: typeof navigator?.clipboard?.readText === 'function',
                 clipboardWrite: typeof GM_setClipboard === 'function' || (typeof GM !== 'undefined' && typeof GM.setClipboard === 'function'),

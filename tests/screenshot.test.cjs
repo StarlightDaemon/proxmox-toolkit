@@ -173,3 +173,25 @@ test('encoding timeout permits a fresh capture and ignores the late callback', a
     await retry;
     assert.equal(h.downloads.length, 1);
 });
+
+test('an image write pending after encoding releases the handler at the deadline', async () => {
+    const target = display();
+    let supplied, completeWrite;
+    const h = setup([target], { ClipboardItem, navigator: { clipboard: {
+        write([item]) {
+            supplied = item.types['image/png'];
+            return new Promise(resolve => { completeWrite = resolve; });
+        },
+    } } });
+    const button = h.action('Screenshot');
+    const capture = button.handler();
+    target.callbacks.shift()(png);
+    assert.equal(await supplied, png);
+    h.advance(5000);
+    await capture;
+    assert.match(button.tooltip, /completion unconfirmed/);
+    assert.equal(h.document.documentElement.hasAttribute('data-proxmox-toolkit-clipboard'), false);
+    completeWrite();
+    await Promise.resolve();
+    assert.match(button.tooltip, /completion unconfirmed/);
+});
