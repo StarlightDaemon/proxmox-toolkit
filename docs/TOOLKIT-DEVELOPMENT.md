@@ -4,7 +4,7 @@
 
 The active workspace moved to construct-linux on 2026-12-03. The primary checkout
 is `/home/construct-dev/development/Proxmox-Toolkit/development/proxmox-toolkit-source`.
-Task worktrees and the retained `pt-codex-ol01-review` checkout are siblings in
+Task worktrees are created alongside the primary checkout in
 `development/`. See the workspace AGENTS.md and HANDOFF.md for ownership.
 The former Windows checkout is archived.
 
