@@ -3,7 +3,7 @@
 ## Scope and authority
 
 The operator authorized cataloging, refining, planning, implementing and locally
-verifying all five additions on 2026-11-02. The working candidate is
+verifying all five additions on 2026-11-02. The initial working candidate was
 **0.8.0-dev.1**, based on clean `main` at
 `5dbe558f0857cc010a5f76d0987dc3aedeb6e7f8` in
 `E:\Citadel\proxmox-toolkit`. The checkout was observed at `E:\Proxmox Toolkit`
@@ -16,7 +16,7 @@ opened for review as
 With the operator's approval, pull request #1 was merged into `main` on
 2026-11-24 (merge commit `2b81862`). No tag or release was made for dev.1;
 tags, releases and publication still need separate operator approval.
-The current candidate, **0.8.0-dev.2** (published as a prerelease with operator
+The published candidate, **0.8.0-dev.2** (published as a prerelease with operator
 approval on 2026-11-30), adds only
 the VM console screenshot action on top of dev.1. The five reports are
 unchanged, so the acceptance criteria below apply to it.

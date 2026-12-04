@@ -20,6 +20,9 @@ browser/manager combinations; they do not qualify Toolkit input elsewhere.
 [Testing](TESTING.md) separates historical, automated, and live evidence.
 [Decisions](../DECISIONS.md#product-scope-and-simplicity) governs additions.
 
+The unreleased 0.8.0-dev.3 maintenance build passed 468 local Node tests and the
+synthetic Chrome fixture. OL-16 live observations remain scoped to the tested artifact.
+
 ## Remaining and conditional work
 
 IDs are retained for continuity. These are evidence gaps or conditional ideas, not a requirement to complete everything before using the script.

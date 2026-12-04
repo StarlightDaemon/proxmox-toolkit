@@ -20,15 +20,15 @@ userscripts are shipped. Preserve historical edition records as historical.
 On 2026-11-02 the operator authorized local cataloging, planning, implementation
 and verification of Capacity & Headroom, Cluster Configuration Changes,
 Troubleshooting Bundle Builder, Firewall Visibility & Rule References, and
-Update Readiness & Version Consistency. They first shipped in 0.8.0-dev.1.
-The current candidate on `main` is 0.8.0-dev.2, published as a prerelease;
-it adds the VM console screenshot action and leaves the reports unchanged.
+Update Readiness & Version Consistency. They were implemented in 0.8.0-dev.1.
+The published 0.8.0-dev.2 prerelease includes those reports and VM console screenshots.
+The unreleased maintenance build on `main` is 0.8.0-dev.3.
 See Standing delegation v1 in AGENTS.md.
 
 ## Authoritative project documents
 
 - `src/toolkit.js`, `src/settings.js`, `src/console-extras.js`, `src/catalog-model.js`, `src/catalog-ui.js`, `src/capacity-updates.js`, `src/drift-firewall.js`, `src/support-bundle.js`, `src/screenshot.js`, `tools/features.cjs`, and `tools/editions.json` — shared build-time source, feature registry, and one version manifest. Run `node tools/build.cjs`; do not hand-edit generated userscripts.
-- `proxmox-toolkit.user.js` and `proxmox-copy-paste.user.js` — the only generated 0.8.0-dev.2 editions (published as a prerelease). Toolkit has 28 toggles; Copy & Paste has the three clipboard actions. Published stable 0.7.0 retains its 22-toggle Toolkit at the tag/release. Detailed live qualification remains tracked. Historical 0.5.0 retains its all-in-one proxmox-copy-console.user.js asset at its tag/release.
+- `proxmox-toolkit.user.js` and `proxmox-copy-paste.user.js` — the two generated editions of the unreleased 0.8.0-dev.3 build. Toolkit has 28 toggles; Copy & Paste has the three clipboard actions. Published stable 0.7.0 retains its 22-toggle Toolkit at the tag/release. Detailed live qualification remains tracked. Historical 0.5.0 retains its all-in-one proxmox-copy-console.user.js asset at its tag/release.
 - `README.md` — user-facing project overview.
 - `docs/INSTALL.md` — installation, updates, host restrictions, migration, and rollback.
 - `docs/USAGE.md` — action behavior, feedback, cancellation limits, and user troubleshooting.

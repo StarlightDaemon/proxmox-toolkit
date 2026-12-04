@@ -9,7 +9,7 @@ results and live evidence below are preserved; they do not qualify the new code.
 
 ## 0.8 report live checklist — pending
 
-Operator steps for OL-16. Every report is read-only. Change PVE state only
+OL-16 targets the [published dev.2 artifacts](https://github.com/StarlightDaemon/proxmox-toolkit/releases/tag/v0.8.0-dev.2). Record any dev.3 observations separately with their own build hash. Every report is read-only. Change PVE state only
 where a step asks for one operator-controlled scratch change. Record Firefox,
 Violentmonkey, OS, PVE and `pve-manager` versions; the installed Toolkit
 SHA-256; and, per step, pass/fail with what was actually seen. Run each report
