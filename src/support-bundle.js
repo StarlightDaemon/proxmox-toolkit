@@ -54,7 +54,7 @@ const SupportBundle = (() => {
         const source = { schema: 'proxmox-toolkit-support/1', collectedAt: report.collectedAt,
             scope: report.scope, selection: report.selection, symptoms, reproductionSteps: steps,
             bundle: report.bundle, issues: report.issues, notes: report.notes };
-        const known = new Set(custom);
+        const known = new Set();
         if (options.redact !== false) {
             for (const n of report.bundle?.nodes || []) if (typeof n === 'string') known.add(n);
             for (const g of report.bundle?.subjects || []) for (const k of ['node', 'name']) if (typeof g[k] === 'string' && g[k]) known.add(g[k]);
@@ -88,7 +88,10 @@ const SupportBundle = (() => {
         // Match original text once: generated placeholders must never be reprocessed.
         // Email and host matches anchor on a lookbehind rather than a word boundary so a long
         // hyphen/dot run offers one start position instead of one per word.
-        const literals = [...known].filter(Boolean).sort((a, b) => b.length - a.length);
+        const alternatives = values => [...new Set(values)].filter(Boolean).sort((a, b) => b.length - a.length)
+            .map(v => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+        const literals = alternatives(known);
+        const manual = custom.length ? new RegExp(alternatives(custom), 'gi') : null;
         const patterns = options.redact === false ? [] : [
             String.raw`(?<email>(?<![A-Z0-9._%+-])[A-Z0-9._%+-]+@[A-Z0-9.-]+(?:\.[A-Z]{2,}|![A-Z0-9._-]+)?\b)`,
             String.raw`(?<mac>\b(?:[0-9a-f]{2}:){5}[0-9a-f]{2}\b)`,
@@ -96,7 +99,7 @@ const SupportBundle = (() => {
             String.raw`(?<ipv6>(?<![\w])(?:[0-9a-f]{0,4}:){2,}[0-9a-f:.]*(?![\w]))`,
             String.raw`(?<host>(?<![a-z0-9-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*\b)`,
         ];
-        if (literals.length) patterns.push(`(?<literal>(?<![\\w.-])(?:${literals.map(v => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\w.-]))`);
+        if (literals.length) patterns.push(`(?<literal>(?<![\\w.-])(?:${literals})(?![\\w.-]))`);
         const pattern = patterns.length ? new RegExp(patterns.join('|'), 'gi') : null;
         // Clock times such as 01:02:03 share IPv6 characters but are not addresses:
         // require a compressed form, eight groups, or six groups plus embedded IPv4.
@@ -112,7 +115,34 @@ const SupportBundle = (() => {
                 if (groups.key !== undefined) return secret(groups.key, groups.dq !== undefined ? '"' : groups.sq !== undefined ? "'" : '');
                 return secret();
             });
-            if (pattern) text = text.replace(pattern, (match, ...args) => args.at(-1).ipv6 !== undefined && !ipv6(match) ? match : label(match));
+            if (!manual) {
+                if (pattern) text = text.replace(pattern, (match, ...args) => args.at(-1).ipv6 !== undefined && !ipv6(match) ? match : label(match));
+            } else if (!pattern) {
+                text = text.replace(manual, match => label(match));
+            } else {
+                // Match both sets against the same original text. Merge overlaps so a
+                // literal inside a hostname (or spanning one) cannot expose either value.
+                const automatic = text.matchAll(pattern), explicit = text.matchAll(manual);
+                let a = automatic.next().value, e = explicit.next().value;
+                let begin = 0, end = 0, result = '';
+                while (a || e) {
+                    let match;
+                    if (a && (!e || a.index <= e.index)) {
+                        match = a; a = automatic.next().value;
+                        if (match.groups.ipv6 !== undefined && !ipv6(match[0])) continue;
+                    } else {
+                        match = e; e = explicit.next().value;
+                    }
+                    if (match.index >= end) {
+                        if (end > begin) result += label(text.slice(begin, end));
+                        result += text.slice(end, match.index);
+                        begin = match.index;
+                    }
+                    end = Math.max(end, match.index + match[0].length);
+                }
+                if (end > begin) result += label(text.slice(begin, end));
+                text = result + text.slice(end);
+            }
             return secretPattern ? text.replaceAll(SENTINEL, '[REDACTED-SECRET]') : text;
         };
         const visit = v => typeof v === 'string' ? scrub(v) : Array.isArray(v) ? v.map(visit) : v && typeof v === 'object' ?

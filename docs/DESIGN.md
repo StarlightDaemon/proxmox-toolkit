@@ -1,6 +1,6 @@
 # Design
 
-The working candidate is **0.8.0-dev.2**. Published stable 0.7.0 and its evidence
+The working candidate is **0.8.0-dev.3**. Published stable 0.7.0 and its evidence
 remain preserved. The [0.8 expansion plan](EXPANSION-0.8.md) records five approved
 local additions: capacity/history, imported-baseline changes, support bundles,
 firewall configuration and update readiness. These reuse the existing workspace,

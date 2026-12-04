@@ -90,8 +90,10 @@
             feedback(state, copy ? 'Clipboard completion unconfirmed. Use Download PNG from the arrow.' :
                 'Screenshot capture timed out', 'fa fa-exclamation-triangle');
         }, SCREENSHOT_TIMEOUT_MS);
-        const png = new Promise((resolve, reject) => {
+        const cancelled = new Promise((_, reject) => {
             operation.abort = () => reject(new Error('Screenshot cancelled'));
+        });
+        const encoding = new Promise((resolve, reject) => {
             target.canvas.toBlob(blob => {
                 if (activeScreenshot !== operation) return;
                 try {
@@ -107,6 +109,7 @@
                 }
             }, 'image/png');
         });
+        const png = Promise.race([encoding, cancelled]);
         // The browser checks the click when write() is called. Supply a promise
         // so PNG encoding can finish later. Observe it even if write throws.
         png.catch(() => {});
@@ -114,7 +117,9 @@
             if (copy) {
                 const written = clipboard.write([new ClipboardItem({ 'image/png': png })]);
                 showClipboardBusy();
-                await Promise.all([png, written]);
+                // A browser write can remain pending after encoding finishes.
+                // Stop waiting on teardown without claiming to revoke the OS write.
+                await Promise.race([Promise.all([png, written]), cancelled]);
                 if (activeScreenshot === operation) feedback(state, 'Screenshot copied', 'fa fa-check');
             } else {
                 const blob = await png;

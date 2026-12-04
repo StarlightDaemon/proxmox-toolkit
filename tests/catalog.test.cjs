@@ -84,6 +84,15 @@ test('failed storage and unknown schema keep runtime inactive', () => {
         assert.equal(h.created.length,0); assert.equal(h.intervals.length,0);
     }
 });
+test('malformed stored preferences leave all console actions inactive', () => {
+    for (const value of [false, 0, '', { schema: 1, features: [] }, { schema: 1, features: { PASTE: 'false' } }]) {
+        const h = host({ views: [consoleView()], globals: { GM_getValue: () => value } });
+        assert.equal(h.created.length, 0);
+        assert.equal(h.intervals.length, 0);
+        h.api.openToolkitSettings();
+        assert.ok(h.components.some(c => typeof c.value === 'string' && c.value.includes('Features are inactive')));
+    }
+});
 test('modern settings load before runtime begins', async () => {
     let done;
     const h=host({views:[consoleView()],globals:{GM:{getValue(){return new Promise(r=>{done=r;});}}}});
@@ -145,10 +154,32 @@ test('inventory separates configured and observed resources and filters selectio
 test('comparison preserves unknown differences while omitting credential fields and matching expected identities', async () => {
     const d=M.configDiff({name:'a',net0:'virtio=AA:BB:CC:DD:EE:FF,bridge=vmbr0',newOption:1,cipassword:'SECRET'},
         {name:'b',net0:'virtio=00:11:22:33:44:55,bridge=vmbr0',newOption:2,cipassword:'OTHER'});
-    assert.deepEqual(d,[{setting:'newOption',left:1,right:2}]);
-    const r=await M.run('COMPARE',fixture().read,{vmids:'101,102'});
+    assert.deepEqual(d,[{setting:'newOption',left:'Value withheld',right:'Value withheld'}]);
+    const source = fixture({ '/nodes/pve/qemu/101/config': { memory: 2048, futureOption: { env: 'SEEDED_SECRET' } } });
+    const r=await M.run('COMPARE',source.read,{vmids:'101,102'});
+    assert.deepEqual(r.rows.find(entry => entry.setting === 'futureOption'),
+        { setting: 'futureOption', left: 'Value withheld', right: null });
     assert.equal(r.pending.length,2);assert.doesNotMatch(JSON.stringify(r),/SEEDED_SECRET/);
     await assert.rejects(M.run('COMPARE',fixture().read,{vmids:'101'}),/two visible/);
+});
+test('configuration baseline compares only fields captured in the export', async () => {
+    const config = { memory: 1024, keyboard: 'en-us' };
+    const api = fixture({ '/nodes/pve/qemu/101/config': config });
+    const baseline = M.safeConfig(config);
+    const options = { vmids: '101', baseline };
+    assert.deepEqual((await M.run('COMPARE', api.read, options)).rows, []);
+    config.memory = 2048;
+    assert.deepEqual((await M.run('COMPARE', api.read, options)).rows,
+        [{ setting: 'memory', left: 2048, right: 1024 }]);
+});
+test('storage reference scan reports incomplete coverage when guest discovery hits its cap', async () => {
+    const resources = Array.from({ length: 2001 }, (_, i) => ({ type: 'qemu', node: 'pve', vmid: i + 100 }));
+    const api = fixture({ '/cluster/resources': resources });
+    const read = async path => path.endsWith('/config') ? { data: {} } : api.read(path);
+    const report = await M.run('STORAGE', read);
+    assert.ok(report.rows.length > 0);
+    assert.ok(report.rows.every(row => row.currentConfigScanComplete === false));
+    assert.ok(report.issues.some(issue => issue.reason.includes('2,000-guest limit')));
 });
 test('backup report distinguishes jobs, found artifacts, excluded mounts and unproven restore', async () => {
     const r=await M.run('BACKUPS',fixture().read);
@@ -284,9 +315,24 @@ test('guest responsiveness is opt-in and failures never claim not installed', as
 test('recovery manifest excludes seeded secrets and states external recovery requirements', async () => {
     const r=await M.run('RECOVERY',fixture().read);assert.doesNotMatch(JSON.stringify(r),/SEEDED_SECRET/);assert.equal(r.rows.length,2);assert.ok(r.checklist.length>=5);
 });
+test('recovery HA evidence keeps configuration and excludes free-form comments', async () => {
+    const haPath = '/cluster/ha/resources';
+    const service = { sid: 'vm:101', state: 'started', max_restart: 2, comment: 'LOCAL_ONLY', extra: 'LOCAL_ONLY' };
+    const recovery = await M.run('RECOVERY', fixture({ [haPath]: [service] }).read);
+    assert.doesNotMatch(JSON.stringify(recovery), /LOCAL_ONLY/);
+    assert.equal(recovery.ha[0].sid, service.sid);
+    assert.equal(recovery.ha[0].max_restart, 2);
+    const denied = await M.run('RECOVERY', fixture({ [haPath]: { error: 'HTTP 403' } }).read);
+    assert.equal(denied.ha, null);
+});
 test('CSV quotes embedded data and neutralizes spreadsheet formulas', () => {
     const csv=M.csv([{name:'=HYPERLINK("x")',value:'a,b\nline'}],['name','value']);
     assert.match(csv,/"'=HYPERLINK\(""x""\)"/);assert.match(csv,/"a,b\nline"/);
+});
+test('CSV prefixes full-width spreadsheet operators even after whitespace', () => {
+    for (const prefix of ['＝', '＋', '－', '＠']) {
+        assert.equal(M.csv([{ name: ' ' + prefix + '5' }], ['name']), '"name"\r\n"\' ' + prefix + '5"');
+    }
 });
 test('API client uses only bounded same-origin GETs with a custom path and no redirects', async () => {
     const calls=[]; const h=host({globals:{fetch:async(url,opts)=>{calls.push({url,opts});return {ok:true,headers:{get:()=>null},text:async()=>'{"data":[]}'};}}});

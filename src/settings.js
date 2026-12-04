@@ -15,12 +15,16 @@ const DEFAULT_TOOLS_LAYOUT = 'grouped';
 function defaultSettings() {
     return { schema: 1, features: Object.fromEntries(FEATURE_CATALOG.map(f => [f.id, f.defaultOn])), apiPrefix: '/' };
 }
+function validStoredSettings(value) {
+    return value?.schema === 1 && Object.prototype.toString.call(value.features) === '[object Object]' &&
+        FEATURE_CATALOG.every(f => !Object.hasOwn(value.features, f.id) || typeof value.features[f.id] === 'boolean');
+}
 function normalizeSettings(value) {
     const result = defaultSettings();
     // #if MENU
     result.toolsLayout = DEFAULT_TOOLS_LAYOUT;
     // #endif
-    if (!value || value.schema !== 1 || !value.features || typeof value.features !== 'object') return result;
+    if (!validStoredSettings(value)) return result;
     for (const f of FEATURE_CATALOG) if (typeof value.features[f.id] === 'boolean') result.features[f.id] = value.features[f.id];
     if (typeof value.apiPrefix === 'string' && /^\/(?:[a-zA-Z0-9_-]+\/)*$/.test(value.apiPrefix)) result.apiPrefix = value.apiPrefix;
     // #if MENU
@@ -410,7 +414,7 @@ function openToolkitSettings(section) {
 function initializeSettings(start) {
     const finish = value => {
         runtimeSettings = normalizeSettings(value);
-        if (value && (value.schema !== 1 || !value.features || typeof value.features !== 'object')) settingsLoadError = true;
+        if (value != null && !validStoredSettings(value)) settingsLoadError = true;
         if (settingsLoadError) for (const key of Object.keys(runtimeSettings.features)) runtimeSettings.features[key] = false;
         try {
             if (typeof GM_registerMenuCommand === 'function') GM_registerMenuCommand('Toolkit settings (__VERSION__)', openToolkitSettings);

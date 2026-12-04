@@ -1,6 +1,6 @@
 # Configurable catalog development
 
-## Current local expansion — 0.8.0-dev.1
+## Historical five-report implementation — 0.8.0-dev.1
 
 Five further reports are authorized for implementation and local verification.
 The [0.8 expansion plan](EXPANSION-0.8.md) records their categories, scope and

@@ -2,10 +2,11 @@
 
 ## Current local checkout
 
-The Windows checkout moved to `E:\Proxmox Toolkit\development\proxmox-toolkit-source`
-in the verified 2026-11-09 cutover. Start development from that Git root.
-The retained OL-01 review remains linked at
-`E:\Proxmox Toolkit\development\proxmox-toolkit-source\.cache\ol-01-review`.
+The active workspace moved to construct-linux on 2026-12-03. The primary checkout
+is `/home/construct-dev/development/Proxmox-Toolkit/development/proxmox-toolkit-source`.
+Task worktrees and the retained `pt-codex-ol01-review` checkout are siblings in
+`development/`. See the workspace AGENTS.md and HANDOFF.md for ownership.
+The former Windows checkout is archived.
 
 ## 2026-11-30 — OL-17 VM console screenshot
 

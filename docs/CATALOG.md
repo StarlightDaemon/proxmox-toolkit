@@ -1,6 +1,6 @@
 # Toolkit catalog and settings
 
-This guide describes local **0.8.0-dev.2**, with 28 Toolkit toggles. The five
+This guide describes local **0.8.0-dev.3**, with 28 Toolkit toggles. The five
 new reports and their limits are detailed in the [expansion plan](EXPANSION-0.8.md).
 Published stable **0.7.0** remains available with its 22-toggle catalog and
 maintainer-accepted workflow. New runtime behavior has not inherited that live
@@ -35,7 +35,7 @@ Toolkit and follows normal Proxmox navigation, which may replace that console.
 can still disconnect a console independently of Toolkit.
 
 Toolkit initially enables only **Copy, Paste Only and Paste & Execute**.
-The other twenty-four features default off. Copy & Paste enables the same three.
+The other twenty-five features default off. Copy & Paste enables the same three.
 Existing saved selections are preserved on upgrade. To adopt this baseline for
 an existing installation, choose Restore defaults, then Save & Reload. Check or uncheck features, then **Save & Reload**.
 Restore defaults changes the form only until saved. Preferences survive updates
@@ -126,13 +126,13 @@ Results have collection time, selection, issues, and explanatory notes. Filter
 rows and choose CSV columns. The table renders at most 500 rows; CSV contains all
 matching collected rows. JSON contains the complete collected report. Downloads
 are local browser requests, not proof of a saved file. Spreadsheet formula-like
-CSV strings are neutralized with a leading apostrophe. Open guest uses PVE's
+CSV strings receive a leading apostrophe when they start with a formula indicator, including full-width variants. Spreadsheet applications can reinterpret CSV when saving and reopening it. Open guest uses PVE's
 native resource selection when that integration is available.
 
 | Toggle | Implemented outcome |
 | --- | --- |
 | Inventory & Report Builder | Guest identity/status/tags, configured CPU/memory, observed CPU/memory, disk and network configuration, filterable/exportable. Unreadable configuration stays null. |
-| Guest Configuration Compare | Enter two guest IDs to compare current configurations, or one ID plus a prior Toolkit JSON configuration export. Expected name/MAC differences can be ignored. Pending settings are listed separately. Credentials, free-form descriptions, hooks and arbitrary command arguments are omitted; baseline exports use an allowlist. |
+| Guest Configuration Compare | Enter two guest IDs to compare current configurations, or one ID plus a prior Toolkit JSON configuration export. Expected name/MAC differences can be ignored. Pending settings are listed separately. Credentials, free-form descriptions, hooks and arbitrary command arguments are omitted. For unrecognized settings, a difference shows the setting name and withholds its values. Baseline imports and exports compare only allowlisted fields. |
 | Backup Coverage & Recovery Gaps | Join visible jobs, visible backup-storage content, guest backup exclusions and recent visible guest-specific backup tasks. Bind/device mounts are identified. Backup presence, job coverage and task outcome are separate; restoration and PBS verification remain unknown. Reused VMIDs can refer to earlier guests. Pool membership or unfamiliar selection rules may prevent coverage determination. |
 | Task Failure Investigator | Query finished/active tasks across visible nodes, optionally by guest, type, failures and 1–3,650-day window. Maximum 500 tasks per node; narrow the window when the limit is reached. Retention/permission gaps and multi-guest backup tasks with no VMID limit the timeline. |
 | Copy Task Report | Enter an exact UPID; its owning node is detected automatically unless supplied explicitly. Then collect status and up to 5,000 log lines. Error/failure lines are flagged. Copy the reviewable report using the shared clipboard contract, or download it. Task Investigator links to this tool when its toggle is enabled. Review logs for sensitive information before sharing. |

@@ -33,18 +33,18 @@ function inspect(directory) {
         if (['.git', '.cache', '.serena', 'node_modules'].includes(entry.name)) continue;
         const file = path.join(directory, entry.name);
         if (entry.isDirectory()) { inspect(file); continue; }
+        if (!entry.isFile() || !/\.(?:c?js|md)$/.test(file)) continue;
         const content = fs.readFileSync(file, 'utf8');
-        if (/\.(?:c?js)$/.test(file)) {
+        if (!file.endsWith('.md')) {
             new vm.Script(content, { filename: file });
             scripts++;
+            continue;
         }
-        if (file.endsWith('.md')) {
-            for (const match of content.matchAll(/\]\(([^)]+)\)/g)) {
-                const target = match[1];
-                if (/^(?:https?:|#)/.test(target)) continue;
-                assert.ok(fs.existsSync(path.resolve(path.dirname(file), target.split('#')[0])), `Broken link: ${file} -> ${target}`);
-                links++;
-            }
+        for (const match of content.matchAll(/\]\(([^)]+)\)/g)) {
+            const target = match[1];
+            if (/^(?:https?:|#)/.test(target)) continue;
+            assert.ok(fs.existsSync(path.resolve(path.dirname(file), target.split('#')[0])), `Broken link: ${file} -> ${target}`);
+            links++;
         }
     }
 }

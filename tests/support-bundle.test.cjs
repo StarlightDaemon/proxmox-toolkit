@@ -71,6 +71,16 @@ test('manual replacements work with automatic assistance disabled', async () => 
     assert.doesNotMatch(p.json, /database-prod/);
     assert.match(p.json, /pve-a/);
 });
+test('manual literals cover substrings and overlapping automatic identifiers', () => {
+    for (const redact of [false, true]) {
+        const p = S.prepare({}, { redact, replacements: 'Case.Value', symptoms: 'prefix-CASE.VALUE-suffix' });
+        assert.doesNotMatch(JSON.parse(p.json).symptoms, /case\.value/i);
+    }
+    const overlap = S.prepare({}, { replacements: 'host.example/sensitive', symptoms: 'node.host.example/sensitive/path' });
+    assert.match(JSON.parse(overlap.json).symptoms, /^\[REDACTED-\d+\]\/path$/);
+    const time = S.prepare({}, { replacements: '02', symptoms: '01:02:03' });
+    assert.match(JSON.parse(time.json).symptoms, /^01:\[REDACTED-\d+\]:03$/);
+});
 test('large narratives and replacement lists fail locally', () => {
     for (const extra of [{ symptoms: 'x'.repeat(65537) }, { replacements: Array(101).fill('x').join('\n') }, { replacements: 'x'.repeat(257) }])
         assert.throws(() => S.prepare({}, extra), /Keep the narrative/);

@@ -3,6 +3,7 @@
 // Usage: node tools/browser-smoke.cjs [path-to-Chrome-or-Edge]
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
 const { spawn } = require('node:child_process');
 const assert = require('node:assert/strict');
 const http = require('node:http');
@@ -15,11 +16,13 @@ for (const asset of require('./fetch-ui-fixture.cjs').assets) {
     assert.ok(fs.existsSync(file), 'Run node tools/fetch-ui-fixture.cjs first');
     require('./fetch-ui-fixture.cjs').verify(fs.readFileSync(file), asset);
 }
-const binary = process.argv[2] || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const binary = process.argv[2] || process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const fixture = path.join(cache, 'fixture.html');
 fs.writeFileSync(fixture, '<!doctype html><meta charset="utf-8"><title>Toolkit native UI fixture</title><link rel="stylesheet" href="theme.css"><script src="ext-all.js"></script><script src="theme-crisp.js"></script><body>');
-const profile = path.join(cache, `profile-${process.pid}`);
+const runDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'proxmox-toolkit-smoke-'));
+const profile = path.join(runDirectory, 'profile');
 const child = spawn(binary, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-extensions', '--window-size=1280,900', 'about:blank'], { windowsHide: true, stdio: ['ignore','ignore','pipe'] });
+const browserClosed = new Promise(resolve => child.once('close', resolve));
 let browserError = '';
 child.stderr.on('data', chunk => { browserError += chunk.toString(); });
 child.on('error', error => { browserError += error.message; });
@@ -40,7 +43,10 @@ socketServer.on('upgrade', (request, socket) => {
     socket.on('close', () => connections.delete(socket)); socket.on('error', () => {});
 });
 async function main() {
-    await new Promise(resolve => socketServer.listen(0, '127.0.0.1', resolve));
+    await new Promise((resolve, reject) => {
+        socketServer.once('error', reject);
+        socketServer.listen(0, '127.0.0.1', resolve);
+    });
     fs.writeFileSync(path.join(cache, 'console.html'), `<!doctype html><body style="background:#111;color:white">Preserved console fixture<script>
         window.term = { buffer: 'retained output', marker: Math.random() };
         window.socket = new WebSocket('ws://127.0.0.1:${socketServer.address().port}');
@@ -428,7 +434,7 @@ async function main() {
             right: [...ctx.getImageData(120, 45, 1, 1).data], bytes: [...new Uint8Array(await vmClipboardImage.arrayBuffer())] };
     })()`);
     assert.deepEqual([image.width, image.height, image.left, image.right], [160, 90, [224, 16, 48, 255], [32, 64, 192, 255]]);
-    const screenshotDownloads = path.join(cache, 'downloads-' + process.pid);
+    const screenshotDownloads = path.join(runDirectory, 'downloads');
     fs.mkdirSync(screenshotDownloads);
     await call('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: screenshotDownloads });
     await press('(() => { const r = vmScreenshot().el.dom.getBoundingClientRect(); return [r.right - 5, r.top + r.height / 2]; })()');
@@ -446,4 +452,10 @@ async function main() {
     console.log(JSON.stringify({browser:await call('Browser.getVersion'),extjs:await evaluate('Ext.getVersion().toString()'),checks:'Global Documentation toggle; main-region bounds; native view, iframe document, terminal and real local WebSocket preserved; resize and cleanup; navigation/logout; 28 toggles / three defaults; five report collections and cancellation; baseline export/import/change/scope rejection; edited support Blob bytes; no raw support export bypass; all report return routes; narrow report layouts and support preview; Escape; three-toggle companion; native Screenshot split button, clipboard item pixels and matching PNG download; no uncaught browser exceptions.',screenshots:cache},null,2));
     await call('Browser.close'); socket.close();
 }
-main().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>{child.kill();for(const socket of connections)socket.destroy();socketServer.close();});
+main().finally(async () => {
+    child.kill();
+    for (const socket of connections) socket.destroy();
+    socketServer.close();
+    await browserClosed;
+    fs.rmSync(runDirectory, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+}).catch(error => { console.error(error); process.exitCode = 1; });

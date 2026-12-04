@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name         Proxmox Copy & Paste 0.8.0-dev.2
+// @name         Proxmox Copy & Paste 0.8.0-dev.3
 // @namespace    homelab
-// @version      0.8.0-dev.2
+// @version      0.8.0-dev.3
 // @description  Development candidate: Copy, Paste & Execute and Paste Only with persistent feature toggles for Proxmox consoles.
 // @include      https://*:8006/*
 // @grant        GM_setClipboard
@@ -688,9 +688,13 @@ const localDownloads = new Set();
 function defaultSettings() {
     return { schema: 1, features: Object.fromEntries(FEATURE_CATALOG.map(f => [f.id, f.defaultOn])), apiPrefix: '/' };
 }
+function validStoredSettings(value) {
+    return value?.schema === 1 && Object.prototype.toString.call(value.features) === '[object Object]' &&
+        FEATURE_CATALOG.every(f => !Object.hasOwn(value.features, f.id) || typeof value.features[f.id] === 'boolean');
+}
 function normalizeSettings(value) {
     const result = defaultSettings();
-    if (!value || value.schema !== 1 || !value.features || typeof value.features !== 'object') return result;
+    if (!validStoredSettings(value)) return result;
     for (const f of FEATURE_CATALOG) if (typeof value.features[f.id] === 'boolean') result.features[f.id] = value.features[f.id];
     if (typeof value.apiPrefix === 'string' && /^\/(?:[a-zA-Z0-9_-]+\/)*$/.test(value.apiPrefix)) result.apiPrefix = value.apiPrefix;
     return result;
@@ -881,7 +885,7 @@ function mountToolkitLauncher() {
     finally { scheduleToolkitLauncher(); }
 }
 function openToolkitSettings(section) {
-    const win = createToolkitWorkspace('Proxmox Copy & Paste 0.8.0-dev.2 settings');
+    const win = createToolkitWorkspace('Proxmox Copy & Paste 0.8.0-dev.3 settings');
     if (!win) return;
     try {
         const draft = settingsDraft || normalizeSettings(runtimeSettings);
@@ -1006,12 +1010,12 @@ function openToolkitSettings(section) {
 function initializeSettings(start) {
     const finish = value => {
         runtimeSettings = normalizeSettings(value);
-        if (value && (value.schema !== 1 || !value.features || typeof value.features !== 'object')) settingsLoadError = true;
+        if (value != null && !validStoredSettings(value)) settingsLoadError = true;
         if (settingsLoadError) for (const key of Object.keys(runtimeSettings.features)) runtimeSettings.features[key] = false;
         try {
-            if (typeof GM_registerMenuCommand === 'function') GM_registerMenuCommand('Toolkit settings (0.8.0-dev.2)', openToolkitSettings);
+            if (typeof GM_registerMenuCommand === 'function') GM_registerMenuCommand('Toolkit settings (0.8.0-dev.3)', openToolkitSettings);
             else if (typeof GM !== 'undefined' && typeof GM.registerMenuCommand === 'function')
-                Promise.resolve(GM.registerMenuCommand('Toolkit settings (0.8.0-dev.2)', openToolkitSettings)).catch(() => {});
+                Promise.resolve(GM.registerMenuCommand('Toolkit settings (0.8.0-dev.3)', openToolkitSettings)).catch(() => {});
         } catch { /* The header entry works without a manager menu command. */ }
         mountToolkitLauncher();
         window.addEventListener('hashchange', () => { closeToolkitDialog(); mountToolkitLauncher(); });

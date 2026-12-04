@@ -7,7 +7,8 @@
 
 Native clipboard tools and configurable read-only management reports for Proxmox VE.
 
-**Development candidate 0.8.0-dev.2** adds an opt-in Screenshot button for
+The **unreleased 0.8.0-dev.3** maintenance build tightens report exports, saved
+settings validation and screenshot cancellation. The published **0.8.0-dev.2** prerelease adds an opt-in Screenshot button for
 embedded graphical VM consoles. The development catalog now has 28 toggles,
 including the five reports from dev.1. The installation links below select
 published stable **0.7.0**, with 22 toggles. See the

@@ -55,9 +55,13 @@ const CatalogModel = (() => {
             return out;
         };
         const a = clean(left), b = clean(right);
+        const display = (config, key) => {
+            if (!Object.hasOwn(config, key)) return null;
+            return configKey(key) ? config[key] : 'Value withheld';
+        };
         return [...new Set([...Object.keys(a), ...Object.keys(b)])].sort()
             .filter(key => JSON.stringify(a[key]) !== JSON.stringify(b[key]))
-            .map(key => ({ setting: key, left: a[key] ?? null, right: b[key] ?? null }));
+            .map(key => ({ setting: key, left: display(a, key), right: display(b, key) }));
     }
     function mounts(config, type) {
         return Object.entries(config || {}).filter(([k]) => diskKey(k)).map(([key, raw]) => {
@@ -89,7 +93,7 @@ const CatalogModel = (() => {
     function csv(rows, columns) {
         const cell = v => {
             let s = typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v ?? '');
-            if (/^[\s]*[=+@-]/.test(s) || /^[\t\r\n]/.test(s)) s = `'${s}`;
+            if (/^[\s]*[=+@＝＋＠－-]/.test(s) || /^[\t\r\n]/.test(s)) s = `'${s}`;
             return `"${s.replace(/"/g, '""')}"`;
         };
         return [columns.map(cell).join(','), ...rows.map(r => columns.map(k => cell(r[k])).join(','))].join('\r\n');
@@ -204,7 +208,8 @@ const CatalogModel = (() => {
             if (options.baseline ? pair.length !== 1 : pair.length !== 2) throw Error('Select two visible guest IDs, or one guest and an exported configuration baseline.');
             const a = await config(pair[0]), b = options.baseline || await config(pair[1]);
             if (!a || !b) throw Error('Both configurations must be readable.');
-            report.rows = configDiff(a, b, options.ignoreIdentity !== false);
+            // An exported baseline contains only the allowlisted configuration fields.
+            report.rows = configDiff(options.baseline ? safeConfig(a) : a, b, options.ignoreIdentity !== false);
             report.baselines = pair.map(identity);
             report.currentConfiguration = safeConfig(a);
             report.pending = [];
@@ -212,7 +217,7 @@ const CatalogModel = (() => {
                 const pending = await get(`${guestPath(g)}/pending`);
                 report.pending.push({ ...identity(g), changes: array(pending).filter(p => configKey(p.key) && (p.pending !== undefined || p.delete)).map(p => pick(p, ['key', 'value', 'pending', 'delete'])) });
             });
-            report.notes.push('Current configurations compared. Pending changes are listed separately. Credentials and free-form descriptions are omitted.');
+            report.notes.push('Current configurations compared. Pending changes are listed separately. Unrecognized settings show differences by name only. Credentials and free-form descriptions are omitted.');
         } else if (id === 'SNAPSHOTS') {
             await each(guests, async g => {
                 const snaps = await get(`${guestPath(g)}/snapshot`);
@@ -264,7 +269,7 @@ const CatalogModel = (() => {
             report.notes.push('Backup identity is matched by VMID within this origin; reused IDs can refer to earlier guests. A found backup is not proof of successful restore. External copies, PBS verification, group-task outcomes and retention gaps may be invisible.');
         } else if (id === 'STORAGE') {
             const refs = new Map(), globalRefs = new Map();
-            let complete = true;
+            let complete = allGuests.length === visibleGuests.length;
             await each(allGuests, async g => {
                 const c = await config(g);
                 if (!c) { complete = false; return; }
@@ -360,7 +365,9 @@ const CatalogModel = (() => {
             report.networks = [];
             await each(wantedNodes, async node => { const data = await get(`/nodes/${part(node)}/network`); report.networks.push({ node, interfaces: data === null ? null : array(data).map(n => pick(n,
                 ['iface', 'type', 'address', 'netmask', 'gateway', 'cidr', 'bridge_ports', 'slaves', 'bond_slaves', 'mtu', 'bridge_vlan_aware'])) }); });
-            report.ha = await get('/cluster/ha/resources');
+            const ha = await get('/cluster/ha/resources');
+            report.ha = ha === null ? null : ha.map(service => pick(service,
+                ['sid', 'type', 'state', 'group', 'max_restart', 'max_relocate', 'failback']));
             report.mappings = {};
             for (const type of ['pci', 'usb']) report.mappings[type] = array(await get(`/cluster/mapping/${type}`)).map(m => ({ id: scalar(m.id), map: array(m.map).filter(v => typeof v === 'string') }));
             report.checklist = ['Store guest backups separately and test restoration.', 'Back up actual host files and cluster configuration with an appropriate backup tool.',
