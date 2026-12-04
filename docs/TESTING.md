@@ -7,7 +7,8 @@ For a concise overview of console scope and browser/manager guidance, see
 
 Regression tests cover malformed saved settings, screenshot cancellation after PNG encoding,
 configuration comparison, truncated storage discovery, recovery exports, literal redaction
-and spreadsheet formula handling. Live observations below apply to their named versions.
+and spreadsheet formula handling. On 2026-12-03 all 468 Node tests passed with Node
+24.23.0. The synthetic ExtJS 7.0.0.168 browser fixture passed on Chrome 158.0.8127.107. Live observations below apply to their named versions.
 
 <a id="current-local-candidate--080-dev2"></a>
 

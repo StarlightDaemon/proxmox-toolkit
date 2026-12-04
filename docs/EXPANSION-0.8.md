@@ -3,7 +3,7 @@
 ## Scope and authority
 
 The operator authorized cataloging, refining, planning, implementing and locally
-verifying all five additions on 2026-11-02. The working candidate is
+verifying all five additions on 2026-11-02. The initial working candidate was
 **0.8.0-dev.1**, based on clean `main` at
 `5dbe558f0857cc010a5f76d0987dc3aedeb6e7f8` in
 `E:\Citadel\proxmox-toolkit`. The checkout was observed at `E:\Proxmox Toolkit`
@@ -14,12 +14,17 @@ approval, the candidate was committed on `claude/expansion-0.8`, pushed and
 opened for review as
 [pull request #1](https://github.com/StarlightDaemon/proxmox-toolkit/pull/1).
 With the operator's approval, pull request #1 was merged into `main` on
-2026-11-24 (merge commit `2b81862`). No tag or release has been made; tags,
-releases and publication still need separate operator approval.
+2026-11-24 (merge commit `2b81862`). No tag or release was made for dev.1;
+tags, releases and publication still need separate operator approval.
+The published candidate, **0.8.0-dev.2** (published as a prerelease with operator
+approval on 2026-11-30), adds only
+the VM console screenshot action on top of dev.1. The five reports are
+unchanged, so the acceptance criteria below apply to it.
 
 ## Refined catalog
 
-All five additions default off. Toolkit has 27 toggles; Copy & Paste retains
+All five additions default off. Toolkit had 27 toggles in dev.1 and has 28 in
+dev.2, which adds VM Console Screenshot (also default off); Copy & Paste retains
 three. Both generated editions use the same candidate version. The existing
 six categories accommodate these reports without another navigation tab.
 
@@ -77,7 +82,7 @@ index and do not establish that repositories were refreshed recently.
 
 | Area | Automated or synthetic checks | Separate live observations |
 | --- | --- | --- |
-| Catalog / edition | 27 Toolkit settings, three enabled defaults, correct categories, all new code omitted from Copy & Paste, synchronized candidate version. | Existing manager settings survive replacement; each report is reachable in Firefox + Violentmonkey. |
+| Catalog / edition | 28 Toolkit settings in dev.2 (27 in dev.1), three enabled defaults, correct categories, all new code omitted from Copy & Paste, synchronized candidate version. | Existing manager settings survive replacement; each report is reachable in Firefox + Violentmonkey. |
 | Capacity | Finite values, missing samples, selected guest totals, reserve calculations, shared-storage handling, bounded RRD calls and incomplete evidence. | Compare displayed quantities/units and timeframes with the same PVE node/storage views; inspect the saved export. |
 | Changes | Export/import round-trip, invalid/oversized baselines (4 MiB file cap plus conservative content budget), missing/denied resources, migrated/reused VMID uncertainty, secret omission and scope mismatch. | Export a baseline, make one operator-controlled scratch configuration change through PVE, and confirm the precise difference. |
 | Support | Selected-section collection, seeded secret omission, consistent replacements, user-edited preview, safe Markdown/JSON output and disposal. | Inspect downloaded bytes and confirm review choices survive export; manually assess sensitive fields before any sharing. |

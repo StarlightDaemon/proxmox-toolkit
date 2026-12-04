@@ -1,13 +1,15 @@
 # Configurable Toolkit acceptance
 
-The local **0.8.0-dev.1** candidate adds five reports. Its acceptance criteria
+The **0.8.0-dev.1** candidate added five reports. The current **0.8.0-dev.2**
+prerelease adds only the VM console screenshot action; the report code is
+unchanged, so this checklist applies to dev.2. Its acceptance criteria
 are in the [0.8 expansion plan](EXPANSION-0.8.md), and actual local results belong
 in the [development checkpoint](TOOLKIT-DEVELOPMENT.md). The stable 0.7.0 hashes,
 results and live evidence below are preserved; they do not qualify the new code.
 
-## 0.8.0-dev.1 live checklist — pending
+## 0.8 report live checklist — pending
 
-Operator steps for OL-16. Every report is read-only. Change PVE state only
+OL-16 targets the [published dev.2 artifacts](https://github.com/StarlightDaemon/proxmox-toolkit/releases/tag/v0.8.0-dev.2). Record any dev.3 observations separately with their own build hash. Every report is read-only. Change PVE state only
 where a step asks for one operator-controlled scratch change. Record Firefox,
 Violentmonkey, OS, PVE and `pve-manager` versions; the installed Toolkit
 SHA-256; and, per step, pass/fail with what was actually seen. Run each report
@@ -16,8 +18,9 @@ PVEAuditor on one node). Hidden resources must show up as gaps or issues, not
 as clean empty results.
 
 1. **Install and settings:** replace the existing Toolkit entry's code, keeping
-   the entry. Confirm `@version 0.8.0-dev.1`, 27 toggles, the same three
-   defaults, and that earlier opt-ins survive. Enable the five new reports;
+   the entry. Confirm `@version 0.8.0-dev.2`, 28 toggles (VM Console
+   Screenshot is the one added in dev.2), the same three defaults, and that
+   earlier opt-ins survive. Enable the five new reports;
    confirm each opens without collecting until Run report.
 2. **Capacity & Headroom:** run with day and week timeframes. For one node,
    compare host memory, logical CPUs and storage used/total with the native
