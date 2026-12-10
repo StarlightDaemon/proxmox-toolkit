@@ -12,7 +12,7 @@ The former Windows checkout is archived.
 
 The operator approved implementation and a local testing handoff. The
 `codex/vm-screenshot` worktree started from `c14d0ad`. The shared manifest
-version is **0.8.0-dev.2**. Install the generated [Toolkit script](../proxmox-toolkit.user.js)
+version is **0.8.0-dev.2**. Install the generated [Toolkit script](https://github.com/StarlightDaemon/proxmox-toolkit/blob/v0.8.0-dev.2/proxmox-toolkit.user.js)
 into the existing manager entry and follow the [screenshot acceptance steps](TESTING.md#vm-console-screenshot-acceptance).
 
 | Candidate artifact | Bytes | SHA-256 |

@@ -10,8 +10,8 @@ verification. No candidate publication is authorized without operator approval.
 
 ## Install and select features
 
-Install [Toolkit](../proxmox-toolkit.user.js) for the complete catalog, or
-[Copy & Paste](../proxmox-copy-paste.user.js) for just Copy, Paste & Execute and
+Install the [0.8.0-dev.2 prerelease](https://github.com/StarlightDaemon/proxmox-toolkit/releases/tag/v0.8.0-dev.2) [Toolkit](https://github.com/StarlightDaemon/proxmox-toolkit/blob/v0.8.0-dev.2/proxmox-toolkit.user.js) for the complete catalog, or
+[Copy & Paste](https://github.com/StarlightDaemon/proxmox-toolkit/blob/v0.8.0-dev.2/proxmox-copy-paste.user.js) for just Copy, Paste & Execute and
 Paste Only. Disable old individual scripts and keep only one edition enabled.
 Apply an exact trusted HTTPS host rule in the manager before loading either.
 

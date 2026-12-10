@@ -4,14 +4,15 @@
 
 ## Choose an edition
 
-The local **0.8.0-dev.2** candidate has exactly two generated installable files.
+The published **0.8.0-dev.2** prerelease has exactly two generated installable files;
+the links below are pinned to its tag. The unreleased 0.8.0-dev.3 build on `main` keeps the same two editions.
 Published stable **0.7.0** remains at its tag/release with 22 Toolkit toggles;
 use the stable links in [Installation](INSTALL.md) for that version.
 
 | Edition | File | Features |
 | --- | --- | --- |
-| Proxmox Toolkit | [proxmox-toolkit.user.js](../proxmox-toolkit.user.js) | All 28 independently toggleable capabilities. Copy, Paste Only and Paste & Execute default on. |
-| Proxmox Copy & Paste | [proxmox-copy-paste.user.js](../proxmox-copy-paste.user.js) | Copy, Paste & Execute and Paste Only, each toggleable and initially enabled. No management API client, export, diagnostic/recipe panels, search/review tools, serial or proxy extension. |
+| Proxmox Toolkit | [proxmox-toolkit.user.js](https://github.com/StarlightDaemon/proxmox-toolkit/blob/v0.8.0-dev.2/proxmox-toolkit.user.js) | All 28 independently toggleable capabilities. Copy, Paste Only and Paste & Execute default on. |
+| Proxmox Copy & Paste | [proxmox-copy-paste.user.js](https://github.com/StarlightDaemon/proxmox-toolkit/blob/v0.8.0-dev.2/proxmox-copy-paste.user.js) | Copy, Paste & Execute and Paste Only, each toggleable and initially enabled. No management API client, export, diagnostic/recipe panels, search/review tools, serial or proxy extension. |
 
 On 2026-11-02 the maintainer replaced the individual-feature edition plan with
 this consolidated model. Individual development userscripts have been removed.
