@@ -5,6 +5,11 @@
 - Keep clipboard actions disabled when saved settings are malformed. Stop waiting for a screenshot clipboard write after cancellation or timeout.
 - Compare imported configuration baselines over the fields the export contains. Withhold unknown guest setting values from comparison output. Mark storage scans incomplete when the guest limit is reached.
 - Limit high-availability data in recovery exports, honor literal redactions within longer strings and neutralize full-width spreadsheet formula prefixes in CSV.
+- Close Troubleshooting Bundle redaction gaps:
+  - Known node, guest and storage names are now redacted before sentence punctuation. Names of four or more characters are also redacted inside `-`, `_` and `.` compounds.
+  - Percent-encoded text, such as task UPIDs in failed request paths and copied cookies, is decoded before matching.
+  - Also redacted: `--password VALUE` style options, `=>` separators, values containing commas or semicolons, `pass`/`pwd`/`credentials` keys, private key blocks, PBS and PMG tickets, and hyphen-separated MAC addresses.
+  - Values no longer continue onto the next line.
 - Skip special files in the local static checker, clean up temporary browser test profiles and downloads, and update the two pinned GitHub Actions.
 
 ## 0.8.0-dev.2 — VM console screenshots

@@ -74,32 +74,52 @@ const SupportBundle = (() => {
         const SENTINEL = '\uE000';
         let secrets = 0;
         const secret = (prefix = '', quote = '') => { secrets++; return `${prefix}${quote}${SENTINEL}${quote}`; };
+        // No leading word boundary for most keywords: PVE names embed them
+        // (CSRFPreventionToken, PVEAuthCookie, PVEAPIToken, client_secret). Short
+        // keywords need a non-letter before them so bypass= or OLDPWD= stay readable.
+        const keywords = String.raw`(?:password|passwd|passphrase|credentials?|token|secret|cookie|ticket|authorization|api[_-]?key|private[_-]?key|(?<![a-z])(?:pass|pwd))`;
+        // A comma or semicolon ends a value only before another key, whitespace or the end,
+        // so password=abc,def;ghi is replaced whole while user=a,password=b,domain=c keeps domain.
+        const bareValue = String.raw`(?:[^\s,;"'&]|[,;](?![\w.-]+[:=]|\s|$))+`;
         const secretPattern = options.redact === false ? null : new RegExp([
+            // Private key blocks, including a truncated block without its END line.
+            String.raw`(?<pem>-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----)[\s\S]*?(?:-----END (?:[A-Z0-9]+ )*PRIVATE KEY-----|$)`,
             // Whole header values, including multi-pair Cookie headers and Bearer/Basic schemes.
-            String.raw`(?<header>(?:\b(?:proxy-)?authorization|\bset-cookie|\bcookie)\s*:\s*)[^\r\n]+`,
-            // Keyed values. No leading word boundary: PVE names embed the keyword
-            // (CSRFPreventionToken, PVEAuthCookie, PVEAPIToken, client_secret).
-            String.raw`(?<key>(?:password|passwd|passphrase|token|secret|cookie|ticket|authorization|api[_-]?key|private[_-]?key)["']?\s*[:=]\s*)(?:"(?<dq>[^"\r\n]*)"|'(?<sq>[^'\r\n]*)'|[^\s,;"'&]+)`,
+            String.raw`(?<header>(?:\b(?:proxy-)?authorization|\bset-cookie|\bcookie)[ \t]*:[ \t]*)[^\r\n]+`,
+            // Command-line options with a separate value, such as pvesm --password VALUE.
+            String.raw`(?<flag>(?<![\w-])--?[\w-]*?${keywords}[ \t]+)(?:"(?<fdq>[^"\r\n]*)"|'(?<fsq>[^'\r\n]*)'|[^\s"']+)`,
+            // Keyed values, including Perl/Ruby => separators. Values never continue onto the next line.
+            String.raw`(?<key>${keywords}["']?[ \t]*(?:=>|[:=])[ \t]*)(?:"(?<dq>[^"\r\n]*)"|'(?<sq>[^'\r\n]*)'|${bareValue})`,
             // Bare PVE API token secret after user@realm!tokenid=; the identity is labelled later.
             String.raw`(?<=@[\w.-]+![\w.-]+=)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b`,
-            // Bare PVE authentication or VNC ticket.
-            String.raw`\bPVE(?:VNC)?:[^\s:]*:[0-9a-f]{8}::[a-z0-9+/=]+`,
+            // Bare PVE, Proxmox Backup Server or Mail Gateway authentication or VNC ticket.
+            String.raw`\b(?:PVE|PBS|PMG)(?:VNC)?:[^\s:]*:[0-9a-f]{8}::[a-z0-9+/=]+`,
         ].join('|'), 'gi');
+        // Percent-encoded text (task UPIDs in request paths, copied URLs and cookies) is
+        // decoded first so the patterns below see the same characters as plain text.
+        const decode = value => value.replace(/(?:%[0-9a-f]{2})+/gi, run => { try { return decodeURIComponent(run); } catch { return run; } });
         // Match original text once: generated placeholders must never be reprocessed.
         // Email and host matches anchor on a lookbehind rather than a word boundary so a long
         // hyphen/dot run offers one start position instead of one per word.
         const alternatives = values => [...new Set(values)].filter(Boolean).sort((a, b) => b.length - a.length)
             .map(v => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
-        const literals = alternatives(known);
+        // Known names also match before sentence punctuation. Distinctive names (four or more
+        // characters) also match inside -, _ and . compounds such as pve-a-zfs or nas01_backup;
+        // short and product names (pve, proxmox) would otherwise hide package and kernel names.
+        const strict = value => value.length < 4 || /^proxmox$/i.test(value);
+        const relaxed = alternatives([...known].filter(v => !strict(v))), tight = alternatives([...known].filter(strict));
+        const literals = [relaxed && String.raw`(?<![a-z0-9])(?:${relaxed})(?![a-z0-9])`,
+            tight && String.raw`(?<![\w.-])(?:${tight})(?![\w-]|\.[\w-])`].filter(Boolean).join('|');
         const manual = custom.length ? new RegExp(alternatives(custom), 'gi') : null;
         const patterns = options.redact === false ? [] : [
             String.raw`(?<email>(?<![A-Z0-9._%+-])[A-Z0-9._%+-]+@[A-Z0-9.-]+(?:\.[A-Z]{2,}|![A-Z0-9._-]+)?\b)`,
-            String.raw`(?<mac>\b(?:[0-9a-f]{2}:){5}[0-9a-f]{2}\b)`,
+            // Colon or hyphen separated (Windows and some switch output), one separator throughout.
+            String.raw`(?<mac>\b[0-9a-f]{2}(?<macsep>[:-])(?:[0-9a-f]{2}\k<macsep>){4}[0-9a-f]{2}\b)`,
             String.raw`(?<ipv4>\b(?:\d{1,3}\.){3}\d{1,3}\b)`,
             String.raw`(?<ipv6>(?<![\w])(?:[0-9a-f]{0,4}:){2,}[0-9a-f:.]*(?![\w]))`,
             String.raw`(?<host>(?<![a-z0-9-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*\b)`,
         ];
-        if (literals.length) patterns.push(`(?<literal>(?<![\\w.-])(?:${literals})(?![\\w.-]))`);
+        if (literals.length) patterns.push(`(?<literal>${literals})`);
         const pattern = patterns.length ? new RegExp(patterns.join('|'), 'gi') : null;
         // Clock times such as 01:02:03 share IPv6 characters but are not addresses:
         // require a compressed form, eight groups, or six groups plus embedded IPv4.
@@ -108,10 +128,12 @@ const SupportBundle = (() => {
             return value.includes('::') || colons >= 7 || (colons >= 6 && /\d+\.\d+\.\d+\.\d+$/.test(value));
         };
         const scrub = value => {
-            let text = value;
+            let text = options.redact === false ? value : decode(value);
             if (secretPattern) text = text.replace(secretPattern, (...args) => {
                 const groups = args.at(-1);
+                if (groups.pem !== undefined) return secret(groups.pem);
                 if (groups.header !== undefined) return secret(groups.header);
+                if (groups.flag !== undefined) return secret(groups.flag, groups.fdq !== undefined ? '"' : groups.fsq !== undefined ? "'" : '');
                 if (groups.key !== undefined) return secret(groups.key, groups.dq !== undefined ? '"' : groups.sq !== undefined ? "'" : '');
                 return secret();
             });

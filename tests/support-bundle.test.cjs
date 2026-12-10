@@ -136,6 +136,62 @@ test('Proxmox-native credential formats are redacted in narratives and task logs
     assert.ok(parsed.redaction.secretValues >= 30);
     assert.equal(p.replacements, parsed.redaction.replacements + parsed.redaction.secretValues);
 });
+test('known names are redacted before sentence punctuation and inside compounds', () => {
+    const report = { bundle: { nodes: ['pve-a', 'pve'], subjects: [{ node: 'pve-a', name: 'database-prod' }],
+        evidence: { storage: [{ data: [{ server: 'nas01' }] }] } } };
+    const p = S.prepare(report, { symptoms: 'The VM runs on pve-a. Guest database-prod, then nas01.\nstorage pve-a-zfs, my-pve-a and pve-a_backup' });
+    const text = JSON.parse(p.json).symptoms;
+    assert.doesNotMatch(text, /pve-a|database-prod|nas01/);
+    assert.match(text, /^The VM runs on (\[REDACTED-\d+\])\. Guest \[REDACTED-\d+\], then \[REDACTED-\d+\]\.\nstorage \1-zfs, my-\1 and \1_backup$/);
+    assert.doesNotMatch(p.json, /pve-ab/, 'fixture sanity');
+    const longer = S.prepare(report, { symptoms: 'pve-ab nas012 xdatabase-prod' });
+    assert.equal(JSON.parse(longer.json).symptoms, 'pve-ab nas012 xdatabase-prod', 'longer names are different names');
+});
+test('short and product node names keep package and kernel names readable', () => {
+    for (const node of ['pve', 'proxmox']) {
+        const p = S.prepare({ bundle: { nodes: [node] } }, { symptoms: `node ${node}. pve-manager/8.3.1 kernel 6.8.12-9-pve proxmox-ve proxmox-kernel-6.8` });
+        const text = JSON.parse(p.json).symptoms;
+        assert.match(text, /^node \[REDACTED-1\]\. pve-manager\/8\.3\.1 kernel 6\.8\.12-9-pve proxmox-ve proxmox-kernel-6\.8$/);
+    }
+});
+test('percent-encoded task identities in issue paths and copied cookies are redacted', async () => {
+    const upid = 'UPID:pve-a:000ABCDE:00112233:65F1A2B3:vzdump:101:alice@corp.example!backup:';
+    const f = fixture();
+    const r = await M.run('SUPPORT', f.read, { ...options, supportSections: ['task'], upid });
+    assert.ok(r.issues.some(i => i.path.includes('UPID%3Apve-a%3A')), 'fixture records the encoded request path');
+    const p = S.prepare(r, { symptoms: 'curl -b PVEAuthCookie%3DPVE%3Aroot%40pam%3A65F1A2B3%3A%3ALEAK_SIG https://pve.example:8006 50% CPU 100%' });
+    assert.doesNotMatch(p.json, /pve-a|alice|corp\.example|!backup|LEAK_SIG|root%40pam|root@pam/);
+    assert.match(JSON.parse(p.json).symptoms, /PVEAuthCookie=\[REDACTED-SECRET\] .* 50% CPU 100%$/, 'plain percent signs are left alone');
+    const off = S.prepare(r, { redact: false, symptoms: 'a%3Ab' });
+    assert.equal(JSON.parse(off.json).symptoms, 'a%3Ab', 'text is not decoded when assistance is disabled');
+});
+test('command-line, Perl-style, comma-containing and short-keyword credentials are redacted', () => {
+    const leaks = [
+        'pvesm set nfs --password LEAK_A --token-secret "LEAK B" -passphrase \'LEAK C\'',
+        "{'password' => 'LEAK_D', password => LEAK_E}",
+        'password=LEAK,F;G next',
+        'pass=LEAK_H pwd=LEAK_I db_pass: LEAK_J credentials=LEAK_K credential: LEAK_L',
+        'PBS:root@pam:65F1A2B3::LEAK_PBS and PMGVNC:root@pam:65F1A2B3::LEAK_PMG',
+        '-----BEGIN OPENSSH PRIVATE KEY-----\nLEAK_KEY_BODY\n-----END OPENSSH PRIVATE KEY-----',
+        '-----BEGIN PRIVATE KEY-----\nLEAK_TRUNCATED',
+    ];
+    const p = S.prepare({}, { symptoms: leaks.join('\n') });
+    const text = JSON.parse(p.json).symptoms;
+    assert.doesNotMatch(text, /LEAK/);
+    assert.match(text, /--password \[REDACTED-SECRET\] --token-secret "\[REDACTED-SECRET\]"/, 'the option name stays readable');
+    assert.match(text, /'password' => '\[REDACTED-SECRET\]'/);
+    assert.match(text, /^password=\[REDACTED-SECRET\] next$/m);
+    assert.match(text, /^-----BEGIN OPENSSH PRIVATE KEY-----\[REDACTED-SECRET\]$/m);
+    const kept = S.prepare({}, { symptoms: 'user=admin,password=LEAK,domain=corp bypass=1 OLDPWD=/home/x --password-file /etc/pve/priv/x Password:\n(see vault)' });
+    const keptText = JSON.parse(kept.json).symptoms;
+    assert.doesNotMatch(keptText, /LEAK/);
+    assert.match(keptText, /^user=admin,password=\[REDACTED-SECRET\],domain=corp bypass=1 OLDPWD=\/home\/x --password-file \/etc\/pve\/priv\/x Password:\n\(see vault\)$/,
+        'following keys, unrelated keywords, file options and the next line stay readable');
+});
+test('hyphen-separated MAC addresses are redacted; mixed separators are not MACs', () => {
+    const p = S.prepare({}, { symptoms: 'nic AA-BB-CC-DD-EE-FF and aa:bb:cc:dd:ee:ff, not AA-BB:CC-DD-EE-FF' });
+    assert.match(JSON.parse(p.json).symptoms, /^nic \[REDACTED-1\] and \[REDACTED-2\], not AA-BB:CC-DD-EE-FF$/);
+});
 test('clock times are not treated as IPv6 addresses; real IPv6 forms still are', () => {
     const p = S.prepare({}, { symptoms: 'INFO: started 2026-11-08 01:02:03.456 after 00:12:01\nfe80::1 2001:db8:0:0:0:0:0:1 0:0:0:0:0:ffff:10.0.0.1 ::1' });
     const text = JSON.parse(p.json).symptoms;
@@ -149,7 +205,8 @@ test('redaction disabled leaves credentials to manual review and adds no secret 
 });
 test('secret and identifier patterns stay linear on adversarial input', () => {
     const started = Date.now();
-    for (const text of ['a-'.repeat(200000), 'a=a!'.repeat(100000), `${'x@'.repeat(50000)}!${'y'.repeat(50000)}=`, `token=${'z'.repeat(400000)}`, ':'.repeat(400000)])
-        S.prepare({}, { symptoms: text.slice(0, 65536) }), S.prepare({ bundle: { evidence: { task: [{ log: text }] } } });
+    for (const text of ['a-'.repeat(200000), 'a=a!'.repeat(100000), `${'x@'.repeat(50000)}!${'y'.repeat(50000)}=`, `token=${'z'.repeat(400000)}`, ':'.repeat(400000),
+        '-'.repeat(400000), '--password'.repeat(40000), '-----BEGIN PRIVATE KEY-----'.repeat(15000), '%E2'.repeat(130000), `password=${'a,'.repeat(200000)}`, 'aa-'.repeat(130000)])
+        S.prepare({ bundle: { nodes: ['pve-a', 'pve'] } }, { symptoms: text.slice(0, 65536) }), S.prepare({ bundle: { nodes: ['pve-a', 'pve'], evidence: { task: [{ log: text }] } } });
     assert.ok(Date.now() - started < 5000, 'redaction completes promptly');
 });
