@@ -94,7 +94,7 @@ test('Console settings show one layout preference outside the feature toggles', 
     assert.equal(layout.type, 'Ext.form.field.ComboBox');
     assert.equal(layout.getValue(), 'grouped');
     assert.deepEqual(Array.from(layout.store, ([value]) => value), ['grouped', 'inline']);
-    assert.equal(h.components.filter(c => c.type === 'Ext.form.field.Checkbox').length, 28);
+    assert.equal(h.components.filter(c => c.type === 'Ext.form.field.Checkbox').length, 29);
     for (const title of ['Inventory', 'Recovery', 'Troubleshooting', 'Maintenance', 'Integration']) {
         const tab = tabs.items.items.find(c => c.title === title);
         assert.equal(tab.items.items.some(c => c.pveToolkitPreference), false, title);

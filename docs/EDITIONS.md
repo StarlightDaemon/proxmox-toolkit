@@ -10,7 +10,7 @@ use the stable links in [Installation](INSTALL.md) for that version.
 
 | Edition | File | Features |
 | --- | --- | --- |
-| Proxmox Toolkit | [proxmox-toolkit.user.js](../proxmox-toolkit.user.js) | All 28 independently toggleable capabilities. Copy, Paste Only and Paste & Execute default on. |
+| Proxmox Toolkit | [proxmox-toolkit.user.js](../proxmox-toolkit.user.js) | All 29 independently toggleable capabilities. Copy, Paste Only and Paste & Execute default on. |
 | Proxmox Copy & Paste | [proxmox-copy-paste.user.js](../proxmox-copy-paste.user.js) | Copy, Paste & Execute and Paste Only, each toggleable and initially enabled. No management API client, export, diagnostic/recipe panels, search/review tools, serial or proxy extension. |
 
 On 2026-11-02 the maintainer replaced the individual-feature edition plan with

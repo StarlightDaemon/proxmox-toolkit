@@ -10,6 +10,7 @@ const consoleFeatures = [
     ['FIND', 'Find in Scrollback', 'Console', false, 'Search a snapshot of retained console output.'],
     ['REVIEW', 'Review & Paste', 'Console', false, 'Review and edit clipboard text before pasting.'],
     ['SCREENSHOT', 'VM Console Screenshot', 'Console', false, 'Copy the noVNC display as an image or download a PNG.'],
+    ['TYPE_CLIPBOARD', 'VM Console Type Clipboard', 'Console', false, 'Type one line of clipboard text into the noVNC display as US-keyboard key presses.'],
     ['SERIAL', 'VM serial consoles', 'Integration', false, 'Allow clipboard tools in configured VM serial consoles.'],
     ['CUSTOM_PORT', 'Custom HTTPS origin / proxy path', 'Integration'],
 ];

@@ -4,7 +4,8 @@
 
 Published stable 0.7.0 provides 22 configurable capabilities. Development
 candidate 0.8.0-dev.2 adds **VM Console Screenshot** to the five reports from
-dev.1, for 28 toggles. See the [catalog](CATALOG.md) for feature workflows and
+dev.1, for 28 toggles. Unreleased 0.8.0-dev.3 adds the **VM Console Type
+Clipboard** prototype, for 29. See the [catalog](CATALOG.md) for feature workflows and
 the [expansion plan](EXPANSION-0.8.md) for the report acceptance criteria.
 Copy & Paste includes only the three clipboard actions.
 
@@ -31,6 +32,45 @@ The capture uses the display canvas at its pixel dimensions. Browser scaling
 does not resample the PNG. In noVNC's clipped viewport mode, the PNG follows
 that viewport. If the browser blocks image clipboard access, use **Download
 PNG** from the arrow.
+
+## VM Console Type Clipboard
+
+**Prototype in unreleased 0.8.0-dev.3. It has passed local tests only and has
+not been run against a Proxmox host.**
+
+A graphical VM console carries a picture of the screen plus keyboard and mouse
+events. It has no text channel, so nothing can be pasted into it. **Type
+Clipboard** reads the clipboard once and presses the matching keys one after
+another, about 20 characters per second.
+
+Enable **VM Console Type Clipboard** under **Toolkit → Console**, then choose
+**Save & Reload**. Open the VM's embedded **Console** tab, click inside the VM
+where the text should go, then click **Type Clipboard** beside **Console**.
+Firefox may show its own **Paste** prompt; approve it within 15 seconds. Click
+the button again to stop a run.
+
+- **One line, no Enter.** Trailing line breaks are removed and Enter is never
+  sent. Text with a line break in the middle is refused.
+- **US keyboard only.** Letters, digits, space and the punctuation on a US
+  keyboard are accepted; anything else, including tabs and accented letters,
+  is refused before any key is sent. The guest must use a US layout, or
+  symbols arrive as different characters. The VM's **Keyboard Layout** option
+  is expected to need to be unset or `en-us` as well; this is not yet verified.
+- **Up to 1,024 characters.**
+- **No confirmation.** The script cannot read the VM screen. `Typed N
+  characters` means the key presses were handed to noVNC, not that the guest
+  received them. A password prompt shows nothing either way.
+- **Check the cursor first.** Keys go wherever the VM's focus is. A password
+  typed at a `login:` prompt is shown on screen and may be written to the
+  guest's log as a failed user name.
+- **Lock keys.** noVNC may switch the guest's Caps Lock or Num Lock to match
+  the typed keys. It restores them on your next real key press.
+
+Typing stops when the display disconnects, the tab is hidden, you navigate
+away or open Toolkit settings. The tooltip then reports how many characters
+were sent; inspect the VM before retrying. For Linux guests, a
+[VM serial console](COMPATIBILITY.md) with **Paste Only** is a true text paste
+and does not have these limits.
 
 ## Copy
 

@@ -988,12 +988,15 @@
     }
 
     function installForCurrentConsole() {
-        // #if NO_SCREENSHOT
+        // #if NO_DISPLAY
         if (!ACTIONS.length) return;
         // #endif
         if (document.hidden) {
             // #if SCREENSHOT
             cancelScreenshot();
+            // #endif
+            // #if TYPE_CLIPBOARD
+            cancelTyping();
             // #endif
             // #if PANELS
             closePanels();
@@ -1015,8 +1018,17 @@
             const Ext = page.Ext;
             if (!page.PVE || !Ext?.ComponentQuery?.query || !Ext.create) return;
             const anchors = Ext.ComponentQuery.query('pveConsoleButton');
+            // #if DISPLAY
+            displayScan = new Map();
+            // #endif
             // #if SCREENSHOT
             if (screenshotsEnabled) installScreenshotControls(Ext, anchors);
+            // #endif
+            // #if TYPE_CLIPBOARD
+            if (typingEnabled) installTypingControls(Ext, anchors);
+            // #endif
+            // #if DISPLAY
+            displayScan = null;
             // #endif
             const seen = new Set();
             for (const anchor of anchors) {
@@ -1057,6 +1069,9 @@
             }
             warnInstall();
         } finally {
+            // #if DISPLAY
+            displayScan = null;
+            // #endif
             // #if WRITE
             if (pendingWrite && (!clipboardOwned() || pendingWrite.state.button.destroyed ||
                 pendingWrite.href !== location.href)) pendingWrite.cancel();
@@ -1077,8 +1092,14 @@
     }
 
     /* @console-extras */
+    // #if DISPLAY
+    /* @display */
+    // #endif
     // #if SCREENSHOT
     /* @screenshot */
+    // #endif
+    // #if TYPE_CLIPBOARD
+    /* @type-clipboard */
     // #endif
     // #if SETTINGS
     /* @settings */
@@ -1100,13 +1121,33 @@
     if (!allowedOrigin) return;
     // #if SCREENSHOT
     screenshotsEnabled = featureEnabled('SCREENSHOT');
-    if (!ACTIONS.length && !screenshotsEnabled) return;
+    // #endif
+    // #if TYPE_CLIPBOARD
+    typingEnabled = featureEnabled('TYPE_CLIPBOARD');
+    // #endif
+    // #if DISPLAY
+    let displayActions = false;
+    // #if SCREENSHOT
+    displayActions ||= screenshotsEnabled;
+    // #endif
+    // #if TYPE_CLIPBOARD
+    displayActions ||= typingEnabled;
+    // #endif
+    if (!ACTIONS.length && !displayActions) return;
+    // #endif
+    // #if SCREENSHOT
     if (screenshotsEnabled) {
         window.addEventListener('hashchange', cancelScreenshot);
         window.addEventListener('pagehide', cancelScreenshot);
     }
     // #endif
-    // #if NO_SCREENSHOT
+    // #if TYPE_CLIPBOARD
+    if (typingEnabled) {
+        window.addEventListener('hashchange', cancelTyping);
+        window.addEventListener('pagehide', cancelTyping);
+    }
+    // #endif
+    // #if NO_DISPLAY
     if (!ACTIONS.length) return;
     // #endif
     // Periodic recovery avoids private router hooks and terminal-output observers.

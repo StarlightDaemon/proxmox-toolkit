@@ -94,6 +94,9 @@ function createToolkitWorkspace(title) {
     // #if SCREENSHOT
     cancelScreenshot();
     // #endif
+    // #if TYPE_CLIPBOARD
+    cancelTyping();
+    // #endif
     // #if PANELS
     closePanels();
     // #endif

@@ -8,6 +8,36 @@ Task worktrees are created alongside the primary checkout in
 `development/`. See the workspace AGENTS.md and HANDOFF.md for ownership.
 The former Windows checkout is archived.
 
+## 2026-12-12 — OL-18 Type Clipboard prototype (local branch)
+
+The operator asked whether text could be pasted into a VM's graphical console
+and approved a local prototype. Worktree `development/pt-claude-typeclip`,
+branch `claude/type-clipboard`, from `9f0d507`. The manifest version stays
+**0.8.0-dev.3**.
+
+A noVNC display has no text channel, so the feature types: it reads the
+clipboard once and dispatches synthetic key events on the display canvas. The
+noVNC 1.6.0 source (`core/input/keyboard.js`, `core/rfb.js`) was read to confirm
+that its handler listens on that canvas, takes `code` and `key` from the event
+without checking `isTrusted`, and forwards a scancode when QEMU's extended key
+event is available. That is a reading of upstream source, not of the build
+Proxmox VE packages, and nothing was run against noVNC or a Proxmox host.
+
+- `src/display.js` now holds the display discovery that Screenshot used, with a
+  per-scan memo so both actions share one lookup. Screenshot behavior and its
+  tests are unchanged.
+- `src/type-clipboard.js` adds the US key table, text checks, the paced typing
+  loop and the toolbar button. `NO_SCREENSHOT` became `NO_DISPLAY` in the build.
+- Copy & Paste is byte-identical to `9f0d507`.
+
+Local evidence on 2026-12-12 with Node 24: build `--check`, `tools/check.cjs`
+and 497 Node tests (29 new in `tests/type-clipboard.test.cjs`). The synthetic
+ExtJS fixture passed on headless Chrome 158.0.8127.107; it now presses the real
+button and checks that real `KeyboardEvent`s reach the fixture canvas in order.
+The fixture canvas is a stand-in, not noVNC. Not run: CI, Firefox, any
+userscript manager, a live VM. See [OL-18](OPEN-LOOPS.md) and the
+[live check](TESTING.md#type-clipboard-live-check).
+
 ## 2026-11-30 — OL-17 VM console screenshot
 
 The operator approved implementation and a local testing handoff. The

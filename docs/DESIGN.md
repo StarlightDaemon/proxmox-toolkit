@@ -7,8 +7,8 @@ firewall configuration and update readiness. These reuse the existing workspace,
 GET client, request budgets and cancellation; no background collection is added.
 Model fragments separate collection/analysis for capacity/updates,
 drift/firewall and support-bundle preparation. The registry assigns the five
-reports to Inventory, Troubleshooting and Maintenance. Toolkit has 28 toggles
-including the opt-in noVNC screenshot action. Copy & Paste retains three.
+reports to Inventory, Troubleshooting and Maintenance. Toolkit has 29 toggles
+including the opt-in noVNC screenshot and Type Clipboard actions. Copy & Paste retains three.
 All five new reports default off.
 
 Baselines are explicitly exported/imported, validated and held in memory.
@@ -118,6 +118,25 @@ encodes that canvas to PNG. Copy calls the browser clipboard API during the
 click with a promise for the encoded PNG and takes the existing clipboard
 lease. Download uses a temporary Blob URL. Both paths revalidate the frame,
 document, canvas and page route before handing off the PNG.
+
+Type Clipboard (prototype) shares that display discovery (`src/display.js`);
+one scan resolves each anchor once for both actions. A noVNC display has no
+text channel, so the action reads the clipboard once during the click, under
+the clipboard lease, and releases the lease before typing. Each character maps
+to a physical US-layout key. It is delivered as synthetic `keydown`/`keyup`
+events, built with the frame's own `KeyboardEvent` and dispatched on the
+display canvas where noVNC's keyboard handler listens. Shift, key press and
+both releases for one character are dispatched in one synchronous pass, so no
+key is held between ticks or when a run stops. One character is sent per 50 ms
+timer tick. Every tick re-resolves the display and stops on a hidden page,
+route change, a different frame, document or canvas, or a destroyed button.
+Preparation refuses multiline text, characters outside the US key table and
+more than 1,024 characters before sending anything, removes trailing line
+breaks and never sends Enter. Messages are fixed strings with counts and never
+contain clipboard text. The script cannot observe the guest, so completion
+means the events were dispatched. The action makes no Proxmox API request.
+Layout dependence, lock-key behavior and the event path through noVNC and QEMU
+are unverified on a live host.
 
 The terminal is resolved again on every action. Each synchronous scan shares its resolved console between Copy availability, Paste availability, and pending-paste validation; that result is never cached across scans or asynchronous clipboard access. Missing/failed discovery cancels pending input without falling back to a previous result. A unique eligible native anchor may host Diagnostics even while its frame is missing or ambiguous; other actions remain disabled. Multiple native anchors prevent integration. Resolver observations use fixed reason codes and counts, with null for unobserved values. Hide-event, post-read, and post-paste checks still resolve independently. Unavailable or ambiguous contexts disable the buttons instead of falling back to another console. Persistent state retains the toolbar/buttons, not a long-lived terminal reference. A pending input action temporarily holds the exact frame, terminal, socket, and loaded URL for validation. An explicitly opened recipe panel retains its reviewed target until close; it is revalidated before copying.
 

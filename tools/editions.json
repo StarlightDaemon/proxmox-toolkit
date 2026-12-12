@@ -17,6 +17,7 @@
                 "FIND",
                 "REVIEW",
                 "SCREENSHOT",
+                "TYPE_CLIPBOARD",
                 "SERIAL",
                 "CUSTOM_PORT",
                 "INVENTORY",
