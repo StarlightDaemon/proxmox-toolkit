@@ -15,7 +15,7 @@ development and maintainer-tested combination.
 | Custom HTTPS origin or reverse-proxy path | Toolkit opt-in; configure the trusted-host rule, custom-origin setting and API prefix as described in the [catalog](CATALOG.md). Environment-specific qualification remains open. |
 | Management reports | Toolkit only; read-only requests use the current Proxmox session and its permissions. Restricted or missing data can produce partial results or unknowns. |
 | Embedded graphical VM console using noVNC | Toolkit 0.8.0-dev.2 adds an opt-in **Screenshot** action. Image copy requires the browser’s PNG clipboard API. The dropdown offers a local PNG download. |
-| Typing into the embedded noVNC VM console | Unreleased prototype: opt-in **Type Clipboard** sends one line of clipboard text as US-keyboard key presses. It requires browser clipboard reading and a US layout in the guest. Not yet verified on a Proxmox host. See [usage](USAGE.md#vm-console-type-clipboard). |
+| Typing into the embedded noVNC VM console | Unreleased, opt-in: **Type Clipboard** sends one line of clipboard text as US-keyboard key presses. It requires browser clipboard reading and a US layout in the guest. The operator reported it working on Proxmox VE 9.3.1 on 2026-12-12; the browser, manager and itemised results were not recorded. See [usage](USAGE.md#vm-console-type-clipboard). |
 | External SPICE viewers and standalone noVNC windows | Screenshot and Type Clipboard scope is the embedded VM Console tab. |
 | Separate console browser windows and PDM remote consoles | Outside the current integration scope. Use the embedded console in the main Proxmox VE interface. |
 

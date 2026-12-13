@@ -119,7 +119,7 @@ click with a promise for the encoded PNG and takes the existing clipboard
 lease. Download uses a temporary Blob URL. Both paths revalidate the frame,
 document, canvas and page route before handing off the PNG.
 
-Type Clipboard (prototype) shares that display discovery (`src/display.js`);
+Type Clipboard shares that display discovery (`src/display.js`);
 one scan resolves each anchor once for both actions. A noVNC display has no
 text channel, so the action reads the clipboard once during the click, under
 the clipboard lease, and releases the lease before typing. Each character maps
@@ -135,8 +135,9 @@ more than 1,024 characters before sending anything, removes trailing line
 breaks and never sends Enter. Messages are fixed strings with counts and never
 contain clipboard text. The script cannot observe the guest, so completion
 means the events were dispatched. The action makes no Proxmox API request.
-Layout dependence, lock-key behavior and the event path through noVNC and QEMU
-are unverified on a live host.
+The operator reported the action working on a Proxmox VE 9.3.1 host on
+2026-12-12, which exercises the event path through noVNC and QEMU. Layout
+dependence and lock-key behavior have no recorded live observation yet.
 
 The terminal is resolved again on every action. Each synchronous scan shares its resolved console between Copy availability, Paste availability, and pending-paste validation; that result is never cached across scans or asynchronous clipboard access. Missing/failed discovery cancels pending input without falling back to a previous result. A unique eligible native anchor may host Diagnostics even while its frame is missing or ambiguous; other actions remain disabled. Multiple native anchors prevent integration. Resolver observations use fixed reason codes and counts, with null for unobserved values. Hide-event, post-read, and post-paste checks still resolve independently. Unavailable or ambiguous contexts disable the buttons instead of falling back to another console. Persistent state retains the toolbar/buttons, not a long-lived terminal reference. A pending input action temporarily holds the exact frame, terminal, socket, and loaded URL for validation. An explicitly opened recipe panel retains its reviewed target until close; it is revalidated before copying.
 

@@ -8,7 +8,7 @@ Task worktrees are created alongside the primary checkout in
 `development/`. See the workspace AGENTS.md and HANDOFF.md for ownership.
 The former Windows checkout is archived.
 
-## 2026-12-12 — OL-18 Type Clipboard prototype (local branch)
+## 2026-12-12 — OL-18 Type Clipboard
 
 The operator asked whether text could be pasted into a VM's graphical console
 and approved a local prototype. Worktree `development/pt-claude-typeclip`,
@@ -34,9 +34,15 @@ Local evidence on 2026-12-12 with Node 24: build `--check`, `tools/check.cjs`
 and 497 Node tests (29 new in `tests/type-clipboard.test.cjs`). The synthetic
 ExtJS fixture passed on headless Chrome 158.0.8127.107; it now presses the real
 button and checks that real `KeyboardEvent`s reach the fixture canvas in order.
-The fixture canvas is a stand-in, not noVNC. Not run: CI, Firefox, any
-userscript manager, a live VM. See [OL-18](OPEN-LOOPS.md) and the
+The fixture canvas is a stand-in, not noVNC. Not run by the agent: Firefox,
+any userscript manager, a live VM. See [OL-18](OPEN-LOOPS.md) and the
 [live check](TESTING.md#type-clipboard-live-check).
+
+Later on 2026-12-12 the operator installed the branch build, tested it on a
+Proxmox VE 9.3.1 host and reported that it works, then asked for it to be
+merged to `main` with further testing possible later. The browser, manager
+and itemised live-check results were not recorded. The feature stays default
+off and the manifest version stays 0.8.0-dev.3.
 
 ## 2026-11-30 — OL-17 VM console screenshot
 

@@ -5,7 +5,7 @@
 Published stable 0.7.0 provides 22 configurable capabilities. Development
 candidate 0.8.0-dev.2 adds **VM Console Screenshot** to the five reports from
 dev.1, for 28 toggles. Unreleased 0.8.0-dev.3 adds the **VM Console Type
-Clipboard** prototype, for 29. See the [catalog](CATALOG.md) for feature workflows and
+Clipboard**, for 29. See the [catalog](CATALOG.md) for feature workflows and
 the [expansion plan](EXPANSION-0.8.md) for the report acceptance criteria.
 Copy & Paste includes only the three clipboard actions.
 
@@ -35,8 +35,9 @@ PNG** from the arrow.
 
 ## VM Console Type Clipboard
 
-**Prototype in unreleased 0.8.0-dev.3. It has passed local tests only and has
-not been run against a Proxmox host.**
+**New in unreleased 0.8.0-dev.3 and off by default.** On 2026-12-12 the operator tested it on a Proxmox VE 9.3.1 host and reported that it works.
+The individual steps of the [live check](TESTING.md#type-clipboard-live-check)
+are not yet recorded, so the limits below are still as designed, not as measured.
 
 A graphical VM console carries a picture of the screen plus keyboard and mouse
 events. It has no text channel, so nothing can be pasted into it. **Type

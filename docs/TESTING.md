@@ -10,7 +10,7 @@ configuration comparison, truncated storage discovery, recovery exports, literal
 and spreadsheet formula handling. On 2026-12-03 all 468 Node tests passed with Node
 24.23.0. The synthetic ExtJS 7.0.0.168 browser fixture passed on Chrome 158.0.8127.107. Live observations below apply to their named versions.
 
-### Type Clipboard prototype (branch `claude/type-clipboard`)
+### Type Clipboard (unreleased 0.8.0-dev.3)
 
 On 2026-12-12 the branch passed the build and static checks and 497 Node tests,
 29 of them new. They cover the US key table for all 95 printable ASCII
@@ -18,7 +18,13 @@ characters, the refusals, pacing, every stop condition, Shift release after a
 failed key, clipboard lease release and omission from Copy & Paste. The browser
 fixture pressed the real button in headless Chrome 158.0.8127.107 and received
 the expected real `KeyboardEvent`s on its canvas. That canvas is a stand-in:
-no test ran noVNC, QEMU, Firefox, a userscript manager or a Proxmox host.
+no automated test ran noVNC, QEMU, Firefox, a userscript manager or a Proxmox
+host.
+
+On 2026-12-12 the operator tested it on a Proxmox VE 9.3.1 host and reported that it works.
+That is an operator report, not an itemised record: the browser, userscript
+manager, guest layout and the outcome of each step below were not written
+down. The list stays as the procedure for any further testing.
 
 <a id="type-clipboard-live-check"></a>
 
@@ -27,7 +33,7 @@ no test ran noVNC, QEMU, Firefox, a userscript manager or a Proxmox host.
 Use a disposable or unimportant VM. Record the browser, manager and Proxmox VE
 versions with each result.
 
-1. Install the branch's `proxmox-toolkit.user.js`, enable **VM Console Type
+1. Install the unreleased `proxmox-toolkit.user.js` from `main`, enable **VM Console Type
    Clipboard**, then **Save & Reload**. **Type Clipboard** should appear after
    **Console** (and after **Screenshot** if that is enabled).
 2. Log in to a Linux VM on its graphical console and run `cat`. Copy
