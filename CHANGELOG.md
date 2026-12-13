@@ -6,6 +6,7 @@
 - Compare imported configuration baselines over the fields the export contains. Withhold unknown guest setting values from comparison output. Mark storage scans incomplete when the guest limit is reached.
 - Limit high-availability data in recovery exports, honor literal redactions within longer strings and neutralize full-width spreadsheet formula prefixes in CSV.
 - Skip special files in the local static checker, clean up temporary browser test profiles and downloads, and update the two pinned GitHub Actions.
+- New, default off: **VM Console Type Clipboard** adds a **Type Clipboard** button next to **Console** on embedded noVNC VM consoles. It types one line of clipboard text as US-keyboard key presses, never sends Enter, and refuses multiline text and characters outside the US key set. The operator reported it working on a Proxmox VE 9.3.1 host on 2026-12-12; an itemised live check is not yet recorded. Toolkit now has 29 toggles; Copy & Paste is unchanged.
 
 ## 0.8.0-dev.2 — VM console screenshots
 

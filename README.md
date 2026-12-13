@@ -9,8 +9,10 @@ Native clipboard tools and configurable read-only management reports for Proxmox
 
 The **unreleased 0.8.0-dev.3** maintenance build tightens report exports, saved
 settings validation and screenshot cancellation. The published **0.8.0-dev.2** prerelease adds an opt-in Screenshot button for
-embedded graphical VM consoles. The development catalog now has 28 toggles,
-including the five reports from dev.1. The installation links below select
+embedded graphical VM consoles. The unreleased build also carries an opt-in
+**Type Clipboard** button for the same consoles, which the operator reported
+working on a Proxmox VE 9.3.1 host on 2026-12-12 ([usage and limits](docs/USAGE.md#vm-console-type-clipboard)).
+The development catalog now has 29 toggles, including the five reports from dev.1. The installation links below select
 published stable **0.7.0**, with 22 toggles. See the
 [screenshot workflow](docs/USAGE.md#vm-console-screenshot) and
 [0.8 report acceptance criteria](docs/EXPANSION-0.8.md).
